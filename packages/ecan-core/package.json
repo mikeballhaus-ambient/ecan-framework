@@ -1,0 +1,59 @@
+{
+  "name": "@ecan/core",
+  "version": "0.1.0",
+  "private": true,
+  "description": "ECAN framework core — pure types, OWM projection, tool digests, NCP helpers (no DB/HTTP)",
+  "license": "Apache-2.0",
+  "author": {
+    "name": "Michael Ballhaus",
+    "email": "mikeballhaus@hotmail.com"
+  },
+  "contributors": [
+    {
+      "name": "Ambient Technology Group"
+    }
+  ],
+  "homepage": "https://doi.org/10.5281/zenodo.24703888",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE",
+    "NOTICE"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "dev": "tsc -p tsconfig.json -w --preserveWatchOutput",
+    "prepack": "npm run build",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "zod": "^3.24.1"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.2"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "keywords": [
+    "ecan",
+    "owm",
+    "ncp",
+    "agents",
+    "rag"
+  ]
+}

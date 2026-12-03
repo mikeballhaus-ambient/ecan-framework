@@ -1,0 +1,12 @@
+node_modules/
+dist/
+*.tgz
+.DS_Store
+*.log
+.turbo/
+coverage/
+
+.zenodo-token
+**/.zenodo-token
+dist/
+node_modules/

@@ -1,0 +1,14 @@
+# `@ecan/core`
+
+Pure ECAN framework primitives: Zod schemas, OWM projection helpers, tool-result digests/pointers, NCP judge parsing, and chat indicator math.
+
+**Author:** Michael Ballhaus (`mikeballhaus@hotmail.com`) · **Ambient Technology Group**  
+**Homepage / DOI:** [10.5281/zenodo.24703888](https://doi.org/10.5281/zenodo.24703888)
+
+## License
+
+Copyright © 2026 Michael Ballhaus, Ambient Technology Group.
+
+This **software** package is licensed under the [Apache License 2.0](./LICENSE) (see also [`NOTICE`](./NOTICE)).
+
+The ECAN **framework specification** is separately licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — see [`../../design/ecan/LICENSE.md`](../../design/ecan/LICENSE.md).

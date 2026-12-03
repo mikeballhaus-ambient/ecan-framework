@@ -1,0 +1,61 @@
+{
+  "name": "@ecan/node",
+  "version": "0.1.0",
+  "private": true,
+  "description": "ECAN Node adapters — SQLite OWM/stores, tool audits, catalog signing",
+  "license": "Apache-2.0",
+  "author": {
+    "name": "Michael Ballhaus",
+    "email": "mikeballhaus@hotmail.com"
+  },
+  "contributors": [
+    {
+      "name": "Ambient Technology Group"
+    }
+  ],
+  "homepage": "https://doi.org/10.5281/zenodo.24703888",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE",
+    "NOTICE"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "dev": "tsc -p tsconfig.json -w --preserveWatchOutput",
+    "prepack": "npm run build",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@ecan/core": "file:../ecan-core",
+    "better-sqlite3": "^13.2.0"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "^9.6.0",
+    "@types/node": "^22.10.2",
+    "typescript": "^5.7.2",
+    "vitest": "^3.0.5"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "keywords": [
+    "ecan",
+    "owm",
+    "sqlite",
+    "agents"
+  ]
+}

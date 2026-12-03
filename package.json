@@ -1,0 +1,27 @@
+{
+  "name": "ecan",
+  "private": true,
+  "description": "ECAN — Externalized Cognition Attention Network (framework packages)",
+  "license": "Apache-2.0",
+  "author": {
+    "name": "Michael Ballhaus",
+    "email": "mikeballhaus@hotmail.com"
+  },
+  "contributors": [
+    {
+      "name": "Ambient Technology Group"
+    }
+  ],
+  "homepage": "https://doi.org/10.5281/zenodo.24703888",
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "build": "npm run build -w @ecan/core && npm run build -w @ecan/node",
+    "typecheck": "npm run typecheck -w @ecan/core && npm run typecheck -w @ecan/node",
+    "test": "npm run test -w @ecan/node --if-present"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
