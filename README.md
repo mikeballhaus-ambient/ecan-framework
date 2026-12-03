@@ -2,7 +2,12 @@
 
 **Externalized Cognition Attention Network** — framework packages and specification.
 
-ECAN is the method; **[Big Brain](https://github.com/mikeballhaus-ambient/big-brain)** is the open reference app that consumes these packages.
+ECAN is the method. First-class open reference implementations that consume these packages:
+
+| Reference app | Role |
+|---------------|------|
+| **[Big Brain](https://github.com/mikeballhaus-ambient/big-brain)** | Chat + RAG + Grow (Acquire → Ingest → Train) companion |
+| **[THE-LAB](https://github.com/mikeballhaus-ambient/THE-LAB)** | Agentic workspace — Laboratory + Sidecar, personas, MCP, app platform |
 
 | Package | npm | Role |
 |---------|-----|------|
@@ -24,7 +29,7 @@ ECAN is the method; **[Big Brain](https://github.com/mikeballhaus-ambient/big-br
 npm install @ecan-framework/core @ecan-framework/node
 ```
 
-Big Brain depends on `^0.1.0` from the registry. See that repo’s [`plans/ecan-package-segregation.md`](https://github.com/mikeballhaus-ambient/big-brain/blob/main/plans/ecan-package-segregation.md).
+Reference apps depend on `^0.1.0` from the registry — see Big Brain [`plans/ecan-package-segregation.md`](https://github.com/mikeballhaus-ambient/big-brain/blob/main/plans/ecan-package-segregation.md) and THE-LAB [`docs/platform/ecan-mapping.md`](https://github.com/mikeballhaus-ambient/THE-LAB/blob/Mick/docs/platform/ecan-mapping.md).
 
 ## Develop (this repo)
 
