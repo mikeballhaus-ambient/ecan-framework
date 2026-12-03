@@ -20,14 +20,8 @@ npm install
 npm run build
 ```
 
+**Repository:** https://github.com/mikeballhaus-ambient/ecan
+
 ## Local consumers (before npm publish)
 
-From a sibling **Big Brain** checkout (`../big-brain`):
-
-```text
-/workspaces/
-  ecan/          ← this repo
-  big-brain/     ← reference app; depends via file:../ecan/packages/...
-```
-
-See Big Brain [`plans/ecan-package-segregation.md`](../big-brain/plans/ecan-package-segregation.md) for the `file:` link workflow.
+From a sibling **Big Brain** checkout (`../big-brain`), depend via `file:../ecan/packages/...` until packages are published to npm.
