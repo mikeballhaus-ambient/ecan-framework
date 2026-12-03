@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { OwmProjectionRollupSlice } from "@ecan/core";
+import type { OwmProjectionRollupSlice } from "@ecan-framework/core";
 import { ecanDb } from "./sqlite.js";
 import { ensureOwmSchema } from "./owm-store.js";
 

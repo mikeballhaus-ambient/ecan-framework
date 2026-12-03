@@ -17,9 +17,9 @@
     "packages/*"
   ],
   "scripts": {
-    "build": "npm run build -w @ecan/core && npm run build -w @ecan/node",
-    "typecheck": "npm run typecheck -w @ecan/core && npm run typecheck -w @ecan/node",
-    "test": "npm run test -w @ecan/node --if-present"
+    "build": "npm run build -w @ecan-framework/core && npm run build -w @ecan-framework/node",
+    "typecheck": "npm run typecheck -w @ecan-framework/core && npm run typecheck -w @ecan-framework/node",
+    "test": "npm run test -w @ecan-framework/node --if-present"
   },
   "engines": {
     "node": ">=22"

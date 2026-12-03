@@ -1,4 +1,4 @@
-import type { EcanAssuranceProfile } from "@ecan/core";
+import type { EcanAssuranceProfile } from "@ecan-framework/core";
 import { listOwmTodos, mutateOwmTodos } from "./owm-todo-store.js";
 import { peekNextOwmTurnIndex } from "./owm-store.js";
 

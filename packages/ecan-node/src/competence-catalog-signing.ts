@@ -4,7 +4,7 @@ import type {
   DatasetCompetenceCatalogEntry,
   McpCompetenceCatalogEntry,
   ProgramTemplateCatalogEntry,
-} from "@ecan/core";
+} from "@ecan-framework/core";
 
 export function stableCatalogJson(value: unknown): string {
   return JSON.stringify(sortKeys(value));

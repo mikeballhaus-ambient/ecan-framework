@@ -15,7 +15,7 @@ export function configureEcanSqlite(getDb: DbFactory): void {
 export function ecanDb(): Database.Database {
   if (!getDbFn) {
     throw new Error(
-      "@ecan/node: SQLite not configured — call configureEcanSqlite() first",
+      "@ecan-framework/node: SQLite not configured — call configureEcanSqlite() first",
     );
   }
   return getDbFn();

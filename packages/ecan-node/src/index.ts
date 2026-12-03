@@ -1,5 +1,5 @@
 /**
- * @ecan/node — Node/SQLite adapters for ECAN (OWM stores, audits, signing).
+ * @ecan-framework/node — Node/SQLite adapters for ECAN (OWM stores, audits, signing).
  * Host must call {@link configureEcanSqlite} before store APIs.
  */
 

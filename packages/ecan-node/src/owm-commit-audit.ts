@@ -1,5 +1,5 @@
-import type { EcanAssuranceProfile, OwmCheckpoint } from "@ecan/core";
-import { episodicProjectionMode } from "@ecan/core";
+import type { EcanAssuranceProfile, OwmCheckpoint } from "@ecan-framework/core";
+import { episodicProjectionMode } from "@ecan-framework/core";
 import { auditToolCall } from "./p4-tool-audit.js";
 
 const SPAWN_TOOL_PATTERN =

@@ -1,4 +1,4 @@
-# Changelog — `@ecan/node`
+# Changelog — `@ecan-framework/node`
 
 ## 0.1.0
 

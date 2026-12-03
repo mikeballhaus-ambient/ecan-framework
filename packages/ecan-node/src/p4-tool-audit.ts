@@ -1,4 +1,4 @@
-import type { EcanAssuranceProfile } from "@ecan/core";
+import type { EcanAssuranceProfile } from "@ecan-framework/core";
 
 /**
  * Tool-name substrings treated as generic orchestration/spawn primitives.

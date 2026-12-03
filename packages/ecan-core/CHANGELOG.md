@@ -1,4 +1,4 @@
-# Changelog — `@ecan/core`
+# Changelog — `@ecan-framework/core`
 
 ## 0.1.0
 

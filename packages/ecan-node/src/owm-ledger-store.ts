@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import {
   OwmLedgerEventSchema,
   type OwmLedgerEvent,
-} from "@ecan/core";
+} from "@ecan-framework/core";
 import { ecanDb } from "./sqlite.js";
 import { ensureOwmP3Schema } from "./owm-store.js";
 

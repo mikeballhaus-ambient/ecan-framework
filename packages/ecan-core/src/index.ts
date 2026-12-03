@@ -1,5 +1,5 @@
 /**
- * @ecan/core — pure ECAN framework primitives (no Fastify, SQLite, or Vue).
+ * @ecan-framework/core — pure ECAN framework primitives (no Fastify, SQLite, or Vue).
  * Target: publish from a separate ECAN source repo; Big Brain consumes releases.
  * Temporary compatibility: `@big-brain/shared` re-exports most symbols.
  */

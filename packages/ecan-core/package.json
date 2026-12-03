@@ -1,7 +1,6 @@
 {
-  "name": "@ecan/core",
+  "name": "@ecan-framework/core",
   "version": "0.1.0",
-  "private": true,
   "description": "ECAN framework core — pure types, OWM projection, tool digests, NCP helpers (no DB/HTTP)",
   "license": "Apache-2.0",
   "author": {
@@ -55,5 +54,13 @@
     "ncp",
     "agents",
     "rag"
-  ]
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mikeballhaus-ambient/ecan.git",
+    "directory": "packages/ecan-core"
+  },
+  "bugs": {
+    "url": "https://github.com/mikeballhaus-ambient/ecan/issues"
+  }
 }

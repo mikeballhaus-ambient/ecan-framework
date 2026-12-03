@@ -1,4 +1,4 @@
-# `@ecan/core`
+# `@ecan-framework/core`
 
 Pure ECAN framework primitives: Zod schemas, OWM projection helpers, tool-result digests/pointers, NCP judge parsing, and chat indicator math.
 

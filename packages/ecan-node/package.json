@@ -1,7 +1,6 @@
 {
-  "name": "@ecan/node",
+  "name": "@ecan-framework/node",
   "version": "0.1.0",
-  "private": true,
   "description": "ECAN Node adapters — SQLite OWM/stores, tool audits, catalog signing",
   "license": "Apache-2.0",
   "author": {
@@ -37,7 +36,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
-    "@ecan/core": "file:../ecan-core",
+    "@ecan-framework/core": "^0.1.0",
     "better-sqlite3": "^13.2.0"
   },
   "devDependencies": {
@@ -57,5 +56,13 @@
     "owm",
     "sqlite",
     "agents"
-  ]
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mikeballhaus-ambient/ecan.git",
+    "directory": "packages/ecan-node"
+  },
+  "bugs": {
+    "url": "https://github.com/mikeballhaus-ambient/ecan/issues"
+  }
 }

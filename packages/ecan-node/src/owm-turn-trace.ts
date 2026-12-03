@@ -1,4 +1,4 @@
-import type { OwmCheckpoint, OwmLedgerEvent, OwmTodo } from "@ecan/core";
+import type { OwmCheckpoint, OwmLedgerEvent, OwmTodo } from "@ecan-framework/core";
 import { getOwmCheckpointByTurn, listOwmCheckpoints } from "./owm-read.js";
 import { listOwmLedgerEventsForTurn } from "./owm-ledger-store.js";
 import { listOwmTodos, todosTouchedOnTurn } from "./owm-todo-store.js";

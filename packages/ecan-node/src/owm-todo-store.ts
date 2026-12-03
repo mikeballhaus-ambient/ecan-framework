@@ -6,7 +6,7 @@ import {
   type OwmProvenance,
   type OwmTodo,
   type OwmTodoMutate,
-} from "@ecan/core";
+} from "@ecan-framework/core";
 import { ecanDb } from "./sqlite.js";
 import { appendOwmLedgerEvent } from "./owm-ledger-store.js";
 import { ensureOwmP3Schema, peekNextOwmTurnIndex } from "./owm-store.js";

@@ -1,7 +1,7 @@
 import type {
   McpPresetToolArgRules,
   McpToolArgPolicy,
-} from "@ecan/core";
+} from "@ecan-framework/core";
 
 export type McpToolArgAuditInput = {
   mcpServerId: string;

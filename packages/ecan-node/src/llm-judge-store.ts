@@ -4,8 +4,8 @@ import type {
   EcanLlmJudgeMinRisk,
   LlmJudgeTurnRecord,
   LlmJudgeVerdict,
-} from "@ecan/core";
-import { LlmJudgeTurnRecordSchema } from "@ecan/core";
+} from "@ecan-framework/core";
+import { LlmJudgeTurnRecordSchema } from "@ecan-framework/core";
 import { ecanDb } from "./sqlite.js";
 
 let schemaEnsured = false;

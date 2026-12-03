@@ -6,8 +6,8 @@ import type {
   OwmCheckpoint,
   OwmCommitSummary,
   OwmProvenance,
-} from "@ecan/core";
-import { episodicProjectionMode } from "@ecan/core";
+} from "@ecan-framework/core";
+import { episodicProjectionMode } from "@ecan-framework/core";
 import { ecanDb } from "./sqlite.js";
 import { auditOwmPreCommit } from "./owm-commit-audit.js";
 import {

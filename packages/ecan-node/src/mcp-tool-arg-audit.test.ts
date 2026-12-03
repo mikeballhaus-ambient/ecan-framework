@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { McpToolArgPolicy } from "@ecan/core";
+import type { McpToolArgPolicy } from "@ecan-framework/core";
 import { auditMcpToolArguments } from "./mcp-tool-arg-audit.js";
 
 const FS = "00000000-0000-4000-8000-0000000000f1";

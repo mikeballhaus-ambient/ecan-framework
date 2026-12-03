@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { NcpBenchArm, NcpETurnSummary } from "@ecan/core";
+import type { NcpBenchArm, NcpETurnSummary } from "@ecan-framework/core";
 import { ecanDb } from "./sqlite.js";
 
 let metricsSchemaV2 = false;

@@ -1,4 +1,4 @@
-import { OwmCheckpointSchema, type OwmCheckpoint } from "@ecan/core";
+import { OwmCheckpointSchema, type OwmCheckpoint } from "@ecan-framework/core";
 import { ecanDb } from "./sqlite.js";
 import { ensureOwmSchema } from "./owm-store.js";
 

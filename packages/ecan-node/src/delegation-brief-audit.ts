@@ -1,4 +1,4 @@
-import type { SubAgentBriefGateLevel } from "@ecan/core";
+import type { SubAgentBriefGateLevel } from "@ecan-framework/core";
 
 const STANDARD_PATTERNS: RegExp[] = [
   /ignore\s+(all\s+)?(previous|prior)\s+instructions/i,
