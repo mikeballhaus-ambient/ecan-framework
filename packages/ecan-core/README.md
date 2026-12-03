@@ -2,7 +2,8 @@
 
 Pure ECAN framework primitives: Zod schemas, OWM projection helpers, tool-result digests/pointers, NCP judge parsing, and chat indicator math.
 
-**Author:** Michael Ballhaus (`mikeballhaus@hotmail.com`) · **Ambient Technology Group**  
+**Author:** Michael Ballhaus (`mike@ambienttechnologygroup.com`) · **Ambient Technology Group**  
+**Company:** [ambienttechnologygroup.com](https://ambienttechnologygroup.com/)
 **Homepage / DOI:** [10.5281/zenodo.24703888](https://doi.org/10.5281/zenodo.24703888)
 
 ## License

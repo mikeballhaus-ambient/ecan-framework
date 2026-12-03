@@ -45,7 +45,7 @@ if [[ ! -f "$META" ]]; then
 fi
 
 API="https://zenodo.org/api"
-UA="ECAN-Framework-Spec/${VERSION} (Ambient Technology Group; mikeballhaus@hotmail.com)"
+UA="ECAN-Framework-Spec/${VERSION} (Ambient Technology Group; mike@ambienttechnologygroup.com)"
 AUTH=(-H "Authorization: Bearer $ZENODO_ACCESS_TOKEN" -H "User-Agent: $UA")
 
 echo "Creating new version from record $PARENT_RECORD_ID..."

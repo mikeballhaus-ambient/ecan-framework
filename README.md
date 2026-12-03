@@ -11,7 +11,8 @@ ECAN is the method; **[Big Brain](https://github.com/mikeballhaus-ambient/big-br
 
 **npm scope:** [`@ecan-framework`](https://www.npmjs.com/org/ecan-framework) · current release **`0.1.0`**  
 **GitHub:** https://github.com/mikeballhaus-ambient/ecan-framework  
-**Author:** Michael Ballhaus (`mikeballhaus@hotmail.com`) · **Ambient Technology Group**  
+**Author:** Michael Ballhaus (`mike@ambienttechnologygroup.com`) · **Ambient Technology Group**  
+**Company:** [ambienttechnologygroup.com](https://ambienttechnologygroup.com/)
 **DOI:** [10.5281/zenodo.24703888](https://doi.org/10.5281/zenodo.24703888)
 
 - **Software** (`@ecan-framework/*`): [Apache-2.0](packages/ecan-core/LICENSE)
