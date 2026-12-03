@@ -21,7 +21,7 @@ npm install
 npm run build
 ```
 
-**Repository:** https://github.com/mikeballhaus-ambient/ecan
+**Repository:** https://github.com/mikeballhaus-ambient/ecan-framework
 
 ## Local consumers (before npm publish)
 

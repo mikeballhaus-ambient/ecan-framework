@@ -57,10 +57,10 @@
   ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/mikeballhaus-ambient/ecan.git",
+    "url": "git+https://github.com/mikeballhaus-ambient/ecan-framework.git",
     "directory": "packages/ecan-core"
   },
   "bugs": {
-    "url": "https://github.com/mikeballhaus-ambient/ecan/issues"
+    "url": "https://github.com/mikeballhaus-ambient/ecan-framework/issues"
   }
 }
