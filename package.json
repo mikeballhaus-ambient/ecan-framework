@@ -19,7 +19,7 @@
   "scripts": {
     "build": "npm run build -w @ecan-framework/core && npm run build -w @ecan-framework/node",
     "typecheck": "npm run typecheck -w @ecan-framework/core && npm run typecheck -w @ecan-framework/node",
-    "test": "npm run test -w @ecan-framework/node --if-present"
+    "test": "npm run test -w @ecan-framework/core --if-present && npm run test -w @ecan-framework/node --if-present"
   },
   "engines": {
     "node": ">=22"

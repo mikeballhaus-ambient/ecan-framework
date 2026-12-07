@@ -31,33 +31,16 @@ export type ToolResultDigest = {
   [key: string]: unknown;
 };
 
-function stripServerPrefix(toolName: string): string {
-  const i = toolName.indexOf("__");
-  return i >= 0 ? toolName.slice(i + 2) : toolName;
-}
+import {
+  defaultClassifyToolResultOffload,
+  stripServerPrefix,
+} from "./tool-surface.js";
 
 /** Classify MCP tool for offload policy (host-owned; third-party → opaque). */
 export function classifyToolResultOffload(
   toolName: string,
 ): ToolResultOffloadClass {
-  const base = stripServerPrefix(toolName);
-  switch (base) {
-    case "todo_list":
-    case "todo_add":
-    case "todo_set_status":
-    case "todo_remove":
-    case "memory_todo_list":
-    case "memory_todo_mutate":
-    case "memory_checkpoint_list":
-    case "memory_checkpoint_get":
-    case "memory_ledger_get":
-    case "delegation_get":
-    case "delegation_request_tab":
-    case "delegation_submit_result":
-      return "stateful";
-    default:
-      return "opaque";
-  }
+  return defaultClassifyToolResultOffload(toolName);
 }
 
 function clipDigest(digest: ToolResultDigest): ToolResultDigest {

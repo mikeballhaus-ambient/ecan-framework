@@ -2,7 +2,9 @@
 
 Node.js adapters for ECAN: SQLite OWM stores, turn metrics, tool/MCP argument audits, competence-catalog signing.
 
-Depends on `@ecan-framework/core` + `better-sqlite3`. Host apps call `configureEcanSqlite(getDb)` after opening the database.
+Depends on `@ecan-framework/core` + `better-sqlite3`. Host apps call `configureEcanSqlite(getDb)` after opening the database (or `createOwmStoreApi(getDb)` for a DI-friendly binding).
+
+**0.2.0:** P4 / OWM audits accept `AssurancePolicy` documents (legacy profile strings still expand). Optional `toolSurface` on MCP arg audit for host tool families.
 
 **Author:** Michael Ballhaus (`mike@ambienttechnologygroup.com`) · **Ambient Technology Group**  
 **Company:** [ambienttechnologygroup.com](https://ambienttechnologygroup.com/)

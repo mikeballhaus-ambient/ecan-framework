@@ -20,6 +20,46 @@ export {
 } from "./sub-agent-policy.js";
 
 export {
+  AssurancePolicySchema,
+  PreCommitModeSchema,
+  EpisodicDefaultForModelHypothesisSchema,
+  CleanTurnAuditRiskBandSchema,
+  assurancePresets,
+  defineAssurancePolicy,
+  assurancePolicyFromProfileId,
+  resolveAssurancePolicy,
+  coerceAssurancePolicy,
+  type AssurancePolicy,
+  type AssurancePresetId,
+  type PreCommitMode,
+  type EpisodicDefaultForModelHypothesis,
+  type CleanTurnAuditRiskBand,
+} from "./assurance-policy.js";
+
+export {
+  DEFAULT_SPAWN_TOOL_PATTERN,
+  spawnPolicyFromAssurance,
+  isSpawnPolicyExemptTool,
+  toolMatchesSpawnPattern,
+  type SpawnPolicy,
+} from "./spawn-policy.js";
+
+export {
+  defaultToolSurfaceAdapter,
+  defaultClassifyToolResultOffload,
+  stripServerPrefix,
+  type ToolSurfaceAdapter,
+  type ToolArgAuditFamily,
+  type ToolSurfaceOffloadClass,
+} from "./tool-surface.js";
+
+export {
+  createEcanRuntime,
+  type EcanRuntime,
+  type CreateEcanRuntimeInput,
+} from "./ecan-runtime.js";
+
+export {
   EcanAssuranceProfileSchema,
   type EcanAssuranceProfile,
   EcanPlaneIdSchema,

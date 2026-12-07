@@ -14,7 +14,10 @@ export {
   auditRagDatasetIds,
   isZeroSpawnTopology,
   type ToolAuditResult,
+  type AssuranceInput,
 } from "./p4-tool-audit.js";
+
+export { createOwmStoreApi } from "./owm-store-factory.js";
 
 export {
   auditMcpToolArguments,

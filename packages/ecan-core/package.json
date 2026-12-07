@@ -1,6 +1,6 @@
 {
   "name": "@ecan-framework/core",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "ECAN framework core — pure types, OWM projection, tool digests, NCP helpers (no DB/HTTP)",
   "license": "Apache-2.0",
   "author": {
@@ -34,7 +34,8 @@
     "build": "tsc -p tsconfig.json",
     "dev": "tsc -p tsconfig.json -w --preserveWatchOutput",
     "prepack": "npm run build",
-    "typecheck": "tsc -p tsconfig.json --noEmit"
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
   },
   "dependencies": {
     "zod": "^3.24.1"

@@ -39,6 +39,23 @@ const SESSION = "00000000-0000-4000-8000-000000000099";
 
 describe("mutateOwmTodos fail-closed", () => {
   beforeEach(() => {
+    // Ensure schema exists before DELETE (mock creates on first ensureOwmP3Schema call).
+    mem.exec(`
+      CREATE TABLE IF NOT EXISTS owm_todos (
+        id TEXT PRIMARY KEY,
+        session_id TEXT NOT NULL,
+        agent_scope TEXT NOT NULL DEFAULT 'companion',
+        turn_index_created INTEGER NOT NULL,
+        turn_index_updated INTEGER NOT NULL,
+        position INTEGER NOT NULL,
+        title TEXT NOT NULL,
+        status TEXT NOT NULL,
+        detail TEXT,
+        provenance TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      );
+    `);
     mem.exec("DELETE FROM owm_todos");
   });
 

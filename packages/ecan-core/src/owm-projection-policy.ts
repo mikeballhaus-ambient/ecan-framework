@@ -1,4 +1,8 @@
-import type { EcanAssuranceProfile, OwmCheckpoint, OwmProvenance } from "./ecan.js";
+import type { OwmCheckpoint, OwmProvenance } from "./ecan.js";
+import {
+  coerceAssurancePolicy,
+  type AssurancePolicy,
+} from "./assurance-policy.js";
 import { chooseOwmMemoryBody } from "./owm-projection-efficiency.js";
 import { shrinkOwmProjectionBlock } from "./owm-projection-budget.js";
 import {
@@ -20,28 +24,27 @@ const TENTATIVE_PREFIX =
   "[Tentative — verify against this turn's tools and retrieval]\n";
 
 export function episodicProjectionMode(
-  profile: EcanAssuranceProfile,
+  policyOrProfile: AssurancePolicy | string,
   provenance: OwmProvenance | undefined,
   episodicInBand: boolean | undefined,
 ): EpisodicProjectionMode {
+  const policy = coerceAssurancePolicy(policyOrProfile);
   if (!provenance || provenance === "user" || provenance === "tool") {
     return "trusted";
   }
   if (provenance === "orchestrator") return "trusted";
   if (episodicInBand) return "trusted";
-  if (profile === "high-assurance") return "withheld";
-  if (profile === "standard") return "tentative";
-  return "tentative";
+  return policy.episodicDefaultForModelHypothesis;
 }
 
 export function formatEpisodicForProjection(
-  profile: EcanAssuranceProfile,
+  policyOrProfile: AssurancePolicy | string,
   turnIndex: number,
   episodicSnapshot: string,
   provenance: OwmProvenance | undefined,
   episodicInBand: boolean | undefined,
 ): string | null {
-  const mode = episodicProjectionMode(profile, provenance, episodicInBand);
+  const mode = episodicProjectionMode(policyOrProfile, provenance, episodicInBand);
   if (mode === "withheld") return null;
   const body = episodicSnapshot.trim();
   if (!body) return null;
@@ -75,7 +78,8 @@ export function rollupCheckpointSummaries(
 }
 
 export type OwmProjectionBuildOptions = {
-  assuranceProfile: EcanAssuranceProfile;
+  /** Policy document or legacy profile id string. */
+  assuranceProfile: AssurancePolicy | string;
   maxChars?: number;
   recentTurns?: number;
   rollupMinTurns?: number;

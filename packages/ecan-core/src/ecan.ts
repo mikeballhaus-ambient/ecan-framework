@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { SubAgentPolicySchema } from "./sub-agent-policy.js";
 import { McpToolArgPolicySchema } from "./mcp-tool-arg-policy.js";
+import { AssurancePolicySchema } from "./assurance-policy.js";
 
 export const EcanAssuranceProfileSchema = z.enum([
   "baseline",
@@ -36,7 +37,12 @@ export const EcanLabSettingsSchema = z.object({
   assuranceProgramTemplateId: ProgramTemplateCompetenceIdSchema.optional(),
   ecanReference: z.boolean().optional(),
   compactCompiler: z.boolean().optional(),
+  /**
+   * @deprecated Prefer {@link assurancePolicy} document. Still expands to a shipped preset.
+   */
   assuranceProfile: EcanAssuranceProfileSchema.optional(),
+  /** Full assurance policy document (composition / overrides). Wins over assuranceProfile. */
+  assurancePolicy: AssurancePolicySchema.optional(),
   ncpBenchmarkMode: z.boolean().optional(),
   /** When benchmark mode is on, optionally apply this arm to every chat request from the UI. */
   defaultNcpBenchArm: NcpBenchArmSchema.nullish(),
@@ -55,7 +61,10 @@ export const EcanEffectiveConfigSchema = z.object({
   labEnabled: z.boolean(),
   ecanReference: z.boolean(),
   compactCompiler: z.boolean(),
-  assuranceProfile: EcanAssuranceProfileSchema,
+  /** Legacy preset id when the resolved policy matches a shipped preset; else policy.id. */
+  assuranceProfile: z.string().min(1),
+  /** Resolved policy document (always present after host resolve). */
+  assurancePolicy: AssurancePolicySchema,
   ncpBenchmarkMode: z.boolean(),
   defaultNcpBenchArm: NcpBenchArmSchema.nullish(),
   chatApplyDefaultBenchArm: z.boolean(),
@@ -76,7 +85,9 @@ export const EcanPlaneIdSchema = z.enum(["P0", "P1", "P2", "P3", "P4"]);
 export type EcanPlaneId = z.infer<typeof EcanPlaneIdSchema>;
 
 export const EcanP4AuditSummarySchema = z.object({
-  assuranceProfile: EcanAssuranceProfileSchema,
+  /** Resolved policy id (preset name or host fork id). */
+  assuranceProfile: z.string().min(1),
+  zeroSpawn: z.boolean().optional(),
   toolCallsAllowed: z.number().int().nonnegative(),
   toolCallsBlocked: z.number().int().nonnegative(),
   spawnPrimitivesBlocked: z.boolean().optional(),

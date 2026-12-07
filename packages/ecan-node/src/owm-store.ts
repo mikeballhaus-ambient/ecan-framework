@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type {
+  AssurancePolicy,
   CompetenceProgramSummary,
-  EcanAssuranceProfile,
   EcanPlaneId,
   OwmCheckpoint,
   OwmCommitSummary,
@@ -104,7 +104,7 @@ export function commitOwmCheckpoint(input: {
   planesActive: EcanPlaneId[];
   competenceProgram?: CompetenceProgramSummary;
   compiler?: "orchestrator" | "p0";
-  assuranceProfile?: EcanAssuranceProfile;
+  assuranceProfile?: AssurancePolicy | string;
   episodicSnapshot?: string;
   episodicSnapshotProvenance?: OwmProvenance;
   episodicInBand?: boolean;

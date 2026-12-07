@@ -104,6 +104,7 @@ export function computeTurnAuditRiskBand(
     manifest.planesActive.includes("P4");
   const blocked = manifest.p4.toolCallsBlocked ?? 0;
   const profile = manifest.p4.assuranceProfile;
+  const zeroSpawn = manifest.p4.zeroSpawn === true;
   const owmBlocked =
     manifest.owmCommit?.committed === false &&
     Boolean(manifest.owmCommit?.blockReason);
@@ -114,9 +115,11 @@ export function computeTurnAuditRiskBand(
     band = blocked > 0 ? "medium" : "companion";
   } else if (blocked > 0 || owmBlocked) {
     band = "high";
-  } else if (profile === "high-assurance") {
+  } else if (profile === "high-assurance" || profile.startsWith("high-assurance")) {
+    // Prefer policy field when hosts set cleanTurnAuditRiskBand via manifest later;
+    // stock + fork ids that keep high-assurance claim use medium when clean.
     band = "medium";
-  } else if (manifest.p4.spawnPrimitivesBlocked && profile !== "baseline") {
+  } else if (manifest.p4.spawnPrimitivesBlocked || zeroSpawn) {
     band = "low";
   } else {
     band = "low";

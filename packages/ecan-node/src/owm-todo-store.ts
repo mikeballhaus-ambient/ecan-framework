@@ -2,7 +2,8 @@ import { randomUUID } from "node:crypto";
 import {
   OwmTodoMutateSchema,
   OwmTodoSchema,
-  type EcanAssuranceProfile,
+  coerceAssurancePolicy,
+  type AssurancePolicy,
   type OwmProvenance,
   type OwmTodo,
   type OwmTodoMutate,
@@ -17,9 +18,10 @@ export type OwmTodoMutateResult =
 
 function auditTodoProvenance(
   provenance: OwmProvenance,
-  profile: EcanAssuranceProfile,
+  policyOrProfile: AssurancePolicy | string,
 ): OwmTodoMutateResult | { ok: true } {
-  if (profile === "high-assurance" && provenance === "model_hypothesis") {
+  const policy = coerceAssurancePolicy(policyOrProfile);
+  if (policy.blockModelHypothesisTodos && provenance === "model_hypothesis") {
     return {
       ok: false,
       reason:
@@ -91,7 +93,7 @@ export function listOpenTodoIds(sessionId: string): string[] {
 export function mutateOwmTodos(input: {
   sessionId: string;
   body: OwmTodoMutate;
-  assuranceProfile?: EcanAssuranceProfile;
+  assuranceProfile?: AssurancePolicy | string;
   turnIndex?: number;
 }): OwmTodoMutateResult {
   const parsed = OwmTodoMutateSchema.safeParse(input.body);

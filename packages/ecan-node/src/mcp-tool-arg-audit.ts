@@ -1,7 +1,9 @@
 import type {
   McpPresetToolArgRules,
   McpToolArgPolicy,
+  ToolSurfaceAdapter,
 } from "@ecan-framework/core";
+import { defaultToolSurfaceAdapter } from "@ecan-framework/core";
 
 export type McpToolArgAuditInput = {
   mcpServerId: string;
@@ -16,6 +18,8 @@ export type McpToolArgAuditResult =
 export type McpToolArgAuditOptions = {
   /** Host maps live MCP server UUID → competence id for `rulesByCompetenceId`. */
   resolveCompetenceId?: (mcpServerId: string) => string | undefined;
+  /** Optional tool surface (host tool names → filesystem/fetch/sql families). */
+  toolSurface?: ToolSurfaceAdapter;
 };
 
 function globPatternToRegExp(pattern: string): RegExp {
@@ -188,12 +192,24 @@ export function auditMcpToolArguments(
   if (!rules) return { ok: true };
 
   const tool = input.mcpToolName.trim();
+  const surface = options.toolSurface ?? defaultToolSurfaceAdapter;
+  const family =
+    surface.argAuditFamily?.(tool) ??
+    (FILESYSTEM_READ_TOOLS.test(tool)
+      ? "filesystem"
+      : FETCH_TOOLS.test(tool)
+        ? "fetch"
+        : SQL_QUERY_TOOLS.test(tool)
+          ? "sql"
+          : null);
 
-  if (FILESYSTEM_READ_TOOLS.test(tool)) {
+  if (family === "filesystem") {
     const pathArg =
       input.arguments.path ??
       input.arguments.paths ??
-      input.arguments.uri;
+      input.arguments.uri ??
+      input.arguments.relativePath ??
+      input.arguments.cwd;
     if (typeof pathArg === "string") {
       return auditFilesystemPath(rules, pathArg);
     }
@@ -207,15 +223,16 @@ export function auditMcpToolArguments(
     return { ok: true };
   }
 
-  if (FETCH_TOOLS.test(tool)) {
-    const url = input.arguments.url;
+  if (family === "fetch") {
+    const url =
+      input.arguments.url ?? input.arguments.qname ?? input.arguments.name;
     if (typeof url === "string") {
       return auditFetchUrl(rules, url);
     }
     return { ok: true };
   }
 
-  if (SQL_QUERY_TOOLS.test(tool)) {
+  if (family === "sql") {
     const sql = input.arguments.query ?? input.arguments.sql;
     if (typeof sql === "string") {
       return auditSqlQuery(rules, sql);

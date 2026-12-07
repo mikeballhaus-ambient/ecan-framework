@@ -14,7 +14,7 @@ ECAN is the method. First-class open reference implementations that consume thes
 | [`@ecan-framework/core`](packages/ecan-core/) | [npm](https://www.npmjs.com/package/@ecan-framework/core) | Pure types, OWM projection, digests, NCP helpers |
 | [`@ecan-framework/node`](packages/ecan-node/) | [npm](https://www.npmjs.com/package/@ecan-framework/node) | SQLite OWM stores, audits, catalog signing |
 
-**npm scope:** [`@ecan-framework`](https://www.npmjs.com/org/ecan-framework) · current release **`0.1.0`**  
+**npm scope:** [`@ecan-framework`](https://www.npmjs.com/org/ecan-framework) · current release train **`0.2.0`** (AssurancePolicy / ports)  
 **GitHub:** https://github.com/mikeballhaus-ambient/ecan-framework  
 **Author:** Michael Ballhaus (`mike@ambienttechnologygroup.com`) · **Ambient Technology Group**  
 **Company:** [ambienttechnologygroup.com](https://ambienttechnologygroup.com/)
@@ -29,13 +29,33 @@ ECAN is the method. First-class open reference implementations that consume thes
 npm install @ecan-framework/core @ecan-framework/node
 ```
 
-Reference apps depend on `^0.1.0` from the registry — see Big Brain [`plans/ecan-package-segregation.md`](https://github.com/mikeballhaus-ambient/big-brain/blob/main/plans/ecan-package-segregation.md) and THE-LAB [`docs/platform/ecan-mapping.md`](https://github.com/mikeballhaus-ambient/THE-LAB/blob/Mick/docs/platform/ecan-mapping.md).
+### Consumers (after 0.2.0 publish)
+
+| Consumer | Follow-up |
+|----------|-----------|
+| **Big Brain** | Bump `@ecan-framework/*` to `^0.2.0`; migrate lab settings from bare `assuranceProfile` to `AssurancePolicy` / `defineAssurancePolicy` where spawn+strict memory is needed. |
+| **THE-LAB** | Same version bump; wire policy document or preset+overrides through platform ECAN mapping. |
+| **_null-void_** | Lab mirror via `ecan:sync` from this tree; optionally also track npm semver for non-lab installs. Put the void repo on GitHub so consumer links are shareable. |
+
+See package CHANGELOGs for migration notes. Mapping docs: Big Brain [`plans/ecan-package-segregation.md`](https://github.com/mikeballhaus-ambient/big-brain/blob/main/plans/ecan-package-segregation.md), THE-LAB [`docs/platform/ecan-mapping.md`](https://github.com/mikeballhaus-ambient/THE-LAB/blob/Mick/docs/platform/ecan-mapping.md).
 
 ## Develop (this repo)
 
 ```bash
 npm install
 npm run build
+npm test
 ```
 
 To try unpublished changes in a sibling Big Brain checkout, temporarily point deps at `file:../ecan/packages/ecan-core` / `ecan-node` (or `npm link`), then switch back to semver before release.
+
+Composable assurance (host example):
+
+```ts
+import { assurancePresets, defineAssurancePolicy } from "@ecan-framework/core";
+
+const policy = defineAssurancePolicy(assurancePresets.highAssurance, {
+  id: "high-assurance-spawn",
+  zeroSpawn: false,
+});
+```

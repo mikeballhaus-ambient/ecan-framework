@@ -1,25 +1,17 @@
-import type { EcanAssuranceProfile } from "@ecan-framework/core";
+import {
+  coerceAssurancePolicy,
+  isSpawnPolicyExemptTool,
+  spawnPolicyFromAssurance,
+  toolMatchesSpawnPattern,
+  type AssurancePolicy,
+} from "@ecan-framework/core";
 
-/**
- * Tool-name substrings treated as generic orchestration/spawn primitives.
- * Applied only when {@link isZeroSpawnTopology} is true (not a global app rule).
- * Catalog-approved delegation tools (`delegation_*`) are checked before this regex.
- */
-const SPAWN_TOOL_PATTERN =
-  /(?:^|[\s_-])(spawn|subagent|sub-agent|delegate_agent|create_worker|fork_agent|child_session)(?:[\s_-]|$)/i;
+/** @deprecated Prefer {@link AssurancePolicy}; string still expands to a preset. */
+export type AssuranceInput = AssurancePolicy | string;
 
-/** Signed host tools that may run even under zero-spawn (explicit topology exception). */
-const SPAWN_POLICY_EXEMPT_TOOL_PREFIXES = ["delegation_"] as const;
-
-/** Zero-spawn is an explicit ECAN assurance choice, not default for all chat. */
-export function isZeroSpawnTopology(profile: EcanAssuranceProfile): boolean {
-  return profile === "standard" || profile === "high-assurance";
-}
-
-function isSpawnPolicyExemptTool(openAiToolName: string): boolean {
-  const parts = openAiToolName.split("__");
-  const mcpTool = parts.length > 1 ? parts[parts.length - 1]! : openAiToolName;
-  return SPAWN_POLICY_EXEMPT_TOOL_PREFIXES.some((p) => mcpTool.startsWith(p));
+/** Zero-spawn is an explicit ECAN assurance field, not implied by profile name alone. */
+export function isZeroSpawnTopology(policyOrProfile: AssuranceInput): boolean {
+  return coerceAssurancePolicy(policyOrProfile).zeroSpawn;
 }
 
 export type ToolAuditResult =
@@ -29,16 +21,19 @@ export type ToolAuditResult =
 export function auditToolCall(
   openAiToolName: string,
   routeKnown: boolean,
-  profile: EcanAssuranceProfile = "standard",
+  policyOrProfile: AssuranceInput = "standard",
 ): ToolAuditResult {
   if (!routeKnown) {
     return { ok: false, reason: "Tool not in allowlist" };
   }
 
+  const assurance = coerceAssurancePolicy(policyOrProfile);
+  const spawn = spawnPolicyFromAssurance(assurance);
+
   if (
-    isZeroSpawnTopology(profile) &&
-    !isSpawnPolicyExemptTool(openAiToolName) &&
-    SPAWN_TOOL_PATTERN.test(openAiToolName)
+    spawn.zeroSpawn &&
+    !isSpawnPolicyExemptTool(openAiToolName, spawn.exemptPrefixes) &&
+    toolMatchesSpawnPattern(openAiToolName, spawn.pattern)
   ) {
     return {
       ok: false,

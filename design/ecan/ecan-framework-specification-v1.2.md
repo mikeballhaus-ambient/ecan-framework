@@ -266,21 +266,23 @@ Three **mechanisms** implement audit (expandable per profile in §6.5.2):
 
 #### 6.5.1 Assurance profiles — what “minimal” vs “high” means
 
-A **profile** is a **named bundle of P4 checks** for a deployment—like choosing a security baseline, not a different architecture. All ECAN-shaped stacks still use the same CCP phases; profiles differ by **which gates are on** and **how strict** they are.
+An **assurance profile** is a **named policy document** (serializable fields), not a closed enum that hard-codes behavior by string match. Implementations ship three **presets** as defaults; hosts compose with preset + overrides (e.g. high-assurance memory gates with `zeroSpawn: false`). All ECAN-shaped stacks still use the same CCP phases; policies differ by **which gates are on** and **how strict** they are.
 
-| Profile | Typical use | Pre-execute gate | Pre-commit provenance | Signed competencies | Zero-spawn |
-|---------|-------------|------------------|----------------------|---------------------|------------|
-| **Baseline** | Dev, trusted users, read-mostly chat | Schema + allowlist **on** | **Off** or lite | **Off** | Optional |
-| **Standard** | Production agents with tools | Schema + allowlist **on** | **On** (drift control) | **Off** | **On** if single-agent product |
-| **High-assurance** | Untrusted input, regulated, high blast radius | Full gate + signatures | **On** + promotion rules | **On** | **On** |
+| Preset id | Typical use | Pre-execute gate | Pre-commit provenance | Signed competencies | Default zero-spawn |
+|-----------|-------------|------------------|----------------------|---------------------|--------------------|
+| **baseline** | Dev, trusted users, read-mostly chat | Schema + allowlist **on** | **Off** or lite | **Off** | **Off** |
+| **standard** | Production agents with tools | Schema + allowlist **on** | **On** (drift control) | **Off** | **On** |
+| **high-assurance** | Untrusted input, regulated, high blast radius | Full gate + signatures | **On** + promotion rules | **On** | **On** |
 
-**Baseline** still counts as ECAN for **efficiency** narratives if OWM/CCP are in use; **assurance claims** (rogue spawn, drift resistance) should name the profile (e.g. “Standard, zero-spawn”) in NCP reporting.
+**Zero-spawn** is a **policy field**. Presets may default it **On** for standard / high-assurance, but hosts **may override** it without falling back to baseline (and without losing other strict fields). Do **not** claim stock high-assurance if material flags (especially spawn) were turned off of the preset—NCP/claims report the **resolved policy id** plus material flags (e.g. `zeroSpawn`).
 
-Implementations **declare** their profile in docs and benchmarks. Partial adoption is fine— but do not imply High-assurance properties when running Baseline.
+**Baseline** still counts as ECAN for **efficiency** narratives if OWM/CCP are in use; **assurance claims** (rogue spawn, drift resistance) should name the resolved policy id and material flags in NCP reporting—not a bare preset name when overrides apply.
+
+Implementations **declare** their resolved policy in docs and benchmarks. Partial adoption is fine—but do not imply High-assurance properties when running Baseline or a customized document that weakens material gates.
 
 ### 6.6 Unauthorized orchestration and subagent spawn
 
-**Capability (can it spawn?):** Subagent creation, background workers, and recursive API fan-out are **orchestrator primitives**. Deployments that forbid spawn expose **no** such operations in the P0 program schema or P2 tool surface—**zero-spawn topology**. P4 rejects programs referencing unknown or disabled orchestration ops.
+**Capability (can it spawn?):** Subagent creation, background workers, and recursive API fan-out are **orchestrator primitives**. Deployments that forbid spawn set **`zeroSpawn` (or equivalent) on the assurance policy** and expose **no** such operations in the P0 program schema or P2 tool surface—**zero-spawn topology**. Control is via the policy field (and exempt tool prefixes), **not** the preset name alone. P4 rejects programs referencing unknown or disabled orchestration ops when `zeroSpawn` is true.
 
 **Cognitive waste (does it waste tokens planning spawn?):** Even when spawn is blocked, P0 may burn tokens on delegation fantasies. Mitigations:
 

@@ -1,9 +1,11 @@
-import type { EcanAssuranceProfile, OwmCheckpoint } from "@ecan-framework/core";
-import { episodicProjectionMode } from "@ecan-framework/core";
+import {
+  coerceAssurancePolicy,
+  episodicProjectionMode,
+  toolMatchesSpawnPattern,
+  type AssurancePolicy,
+  type OwmCheckpoint,
+} from "@ecan-framework/core";
 import { auditToolCall } from "./p4-tool-audit.js";
-
-const SPAWN_TOOL_PATTERN =
-  /(?:^|[\s_-])(spawn|subagent|sub-agent|delegate_agent|create_worker|fork_agent|child_session)(?:[\s_-]|$)/i;
 
 export type OwmCommitAuditResult =
   | { ok: true }
@@ -11,16 +13,18 @@ export type OwmCommitAuditResult =
 
 export function auditOwmPreCommit(
   checkpoint: OwmCheckpoint,
-  profile: EcanAssuranceProfile,
+  policyOrProfile: AssurancePolicy | string,
 ): OwmCommitAuditResult {
-  if (profile === "baseline") return { ok: true };
+  const policy = coerceAssurancePolicy(policyOrProfile);
+
+  if (policy.preCommit === "off") return { ok: true };
 
   for (const toolName of checkpoint.toolNamesUsed) {
-    const audit = auditToolCall(toolName, true, profile);
+    const audit = auditToolCall(toolName, true, policy);
     if (!audit.ok) {
       return { ok: false, reason: `Turn memory blocked: ${audit.reason}` };
     }
-    if (SPAWN_TOOL_PATTERN.test(toolName)) {
+    if (toolMatchesSpawnPattern(toolName)) {
       return {
         ok: false,
         reason: "Turn memory blocked: spawn tool in used-tools list",
@@ -28,10 +32,11 @@ export function auditOwmPreCommit(
     }
   }
 
-  if (profile === "high-assurance") {
+  if (policy.preCommit === "strict") {
     const fields = checkpoint.provenanceByField ?? {};
     const ragProv = fields.ragDatasetIds ?? checkpoint.provenance;
     if (
+      policy.blockModelHypothesisRagCommit &&
       ragProv === "model_hypothesis" &&
       checkpoint.ragDatasetIds.length > 0
     ) {
@@ -46,7 +51,7 @@ export function auditOwmPreCommit(
     if (snap) {
       const epProv = fields.episodicSnapshot ?? checkpoint.provenance;
       const mode = episodicProjectionMode(
-        profile,
+        policy,
         epProv,
         checkpoint.episodicInBand,
       );

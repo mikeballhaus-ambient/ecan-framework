@@ -1,4 +1,4 @@
-import type { EcanAssuranceProfile } from "@ecan-framework/core";
+import type { AssurancePolicy } from "@ecan-framework/core";
 import { listOwmTodos, mutateOwmTodos } from "./owm-todo-store.js";
 import { peekNextOwmTurnIndex } from "./owm-store.js";
 
@@ -27,7 +27,7 @@ function titlesMatch(a: string, b: string): boolean {
 export function orchestratorTodosFromUserMessage(input: {
   sessionId: string;
   lastUser: string;
-  assuranceProfile: EcanAssuranceProfile;
+  assuranceProfile: AssurancePolicy | string;
 }): string[] {
   if (MCP_TODO_INSTRUCTION_RE.test(input.lastUser)) return [];
   const match = input.lastUser.match(REMIND_RE);
