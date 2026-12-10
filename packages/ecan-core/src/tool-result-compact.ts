@@ -11,8 +11,11 @@ export const TOOL_RESULT_OFFLOAD_CLASSES = [
 export type ToolResultOffloadClass =
   (typeof TOOL_RESULT_OFFLOAD_CLASSES)[number];
 
-/** Max serialized digest chars kept in-band with a pointer. */
-export const TOOL_RESULT_DIGEST_MAX_CHARS = 2400;
+/**
+ * @deprecated Digest JSON is no longer slim-truncated (compact-not-truncate).
+ * Kept for export stability.
+ */
+export const TOOL_RESULT_DIGEST_MAX_CHARS = Number.MAX_SAFE_INTEGER;
 
 export type ToolTodoDigestRow = {
   id: string;
@@ -33,43 +36,28 @@ export type ToolResultDigest = {
 
 import {
   defaultClassifyToolResultOffload,
+  defaultToolSurfaceAdapter,
   stripServerPrefix,
+  type ToolSurfaceAdapter,
 } from "./tool-surface.js";
 
 /** Classify MCP tool for offload policy (host-owned; third-party → opaque). */
 export function classifyToolResultOffload(
   toolName: string,
+  adapter?: ToolSurfaceAdapter,
 ): ToolResultOffloadClass {
-  return defaultClassifyToolResultOffload(toolName);
+  const surface = adapter ?? defaultToolSurfaceAdapter;
+  return surface.classifyOffload(toolName);
 }
 
-function clipDigest(digest: ToolResultDigest): ToolResultDigest {
-  const json = JSON.stringify(digest);
-  if (json.length <= TOOL_RESULT_DIGEST_MAX_CHARS) return digest;
-  if (Array.isArray(digest.todos) && digest.todos.length > 0) {
-    const slim: ToolResultDigest = {
-      ...digest,
-      todos: digest.todos.slice(0, 24).map((t) => ({
-        id: t.id,
-        title:
-          t.title.length > 80 ? `${t.title.slice(0, 79)}…` : t.title,
-        status: t.status,
-      })),
-      note:
-        digest.todos.length > 24
-          ? `digest truncated to 24 of ${digest.todos.length} todos; use memory_ledger_get for full body`
-          : digest.note,
-    };
-    if (JSON.stringify(slim).length <= TOOL_RESULT_DIGEST_MAX_CHARS) {
-      return slim;
-    }
-  }
-  return {
-    note: "digest omitted (too large); use memory_ledger_get with owmLedgerId",
-    updatedIds: digest.updatedIds,
-    missingIds: digest.missingIds,
-    addedIds: digest.addedIds,
-  };
+/** Pass-through — never slim-truncate todos/titles/entries (compact-not-truncate). */
+function clipDigest(
+  digest: ToolResultDigest,
+  _recallTool: string,
+): ToolResultDigest {
+  void _recallTool;
+  void TOOL_RESULT_DIGEST_MAX_CHARS;
+  return digest;
 }
 
 function todoRowsFromUnknown(raw: unknown): ToolTodoDigestRow[] | undefined {
@@ -91,12 +79,26 @@ function todoRowsFromUnknown(raw: unknown): ToolTodoDigestRow[] | undefined {
 /**
  * Build an in-band digest from tool JSON so the next hop can act without
  * recalling the full ledger body (e.g. full todo UUIDs after todo_list).
+ * When `adapter.buildDigest` is set, that result is preferred (no slim truncate).
  */
 export function buildToolResultDigest(
   toolName: string,
   fullText: string,
+  adapter?: ToolSurfaceAdapter,
 ): ToolResultDigest | undefined {
-  if (classifyToolResultOffload(toolName) !== "stateful") return undefined;
+  const surface = adapter ?? defaultToolSurfaceAdapter;
+  const recallTool = surface.recallToolName || "memory_ledger_get";
+
+  if (typeof surface.buildDigest === "function") {
+    const hostDigest = surface.buildDigest(toolName, fullText);
+    if (hostDigest !== undefined) {
+      return clipDigest(hostDigest, recallTool);
+    }
+  }
+
+  if (classifyToolResultOffload(toolName, surface) !== "stateful") {
+    return undefined;
+  }
   const trimmed = fullText.trim();
   if (!trimmed) return { note: "empty tool result" };
 
@@ -105,7 +107,7 @@ export function buildToolResultDigest(
     parsed = JSON.parse(trimmed);
   } catch {
     return {
-      note: "non-JSON result; recall full body via memory_ledger_get if needed",
+      note: `non-JSON result; recall full body via ${recallTool} if needed`,
     };
   }
   if (!parsed || typeof parsed !== "object") {
@@ -165,8 +167,8 @@ export function buildToolResultDigest(
     digest.checkpointCount == null &&
     !digest.ledgerEventId
   ) {
-    digest.note = "stateful tool result; keys omitted — recall via memory_ledger_get";
+    digest.note = `stateful tool result; keys omitted — recall via ${recallTool}`;
   }
 
-  return clipDigest(digest);
+  return clipDigest(digest, recallTool);
 }

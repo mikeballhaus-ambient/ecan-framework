@@ -1,6 +1,6 @@
 /**
  * Vendor-neutral competence id suggestion (e.g. `acme.program.foo.v1`).
- * Product apps supply their own prefix (`bb.program.`, …).
+ * Host apps supply their own prefix.
  */
 function slugFromDisplayName(displayName: string, maxLen = 48): string {
   return displayName
@@ -12,7 +12,7 @@ function slugFromDisplayName(displayName: string, maxLen = 48): string {
 }
 
 export function suggestCompetenceId(input: {
-  /** Prefix including trailing dot, e.g. `bb.program.` or `acme.mcp.` */
+  /** Prefix including trailing dot, e.g. `acme.program.` or `acme.mcp.` */
   prefix: string;
   displayName: string;
   taken: readonly string[];

@@ -17,10 +17,13 @@ export const ECAN_EPISODIC_BEGIN = TURN_MEMORY_BLOCK_BEGIN;
 /** @deprecated Use TURN_MEMORY_BLOCK_END — same value. */
 export const ECAN_EPISODIC_END = TURN_MEMORY_BLOCK_END;
 
-/** In-band turn-memory bullets (inside markers). */
-export const ECAN_EPISODIC_SNAPSHOT_MAX_CHARS = 1200;
+/**
+ * @deprecated Episodic snapshots are no longer head-clipped (compact-not-truncate).
+ * Kept for export stability.
+ */
+export const ECAN_EPISODIC_SNAPSHOT_MAX_CHARS = Number.MAX_SAFE_INTEGER;
 /** When no in-band block, store full public assistant reply on checkpoint. */
-export const OWM_EPISODIC_FULL_ASSISTANT_MAX_CHARS = 6000;
+export const OWM_EPISODIC_FULL_ASSISTANT_MAX_CHARS = Number.MAX_SAFE_INTEGER;
 
 function beginMarkers(): string[] {
   return [
@@ -78,10 +81,8 @@ export function formatEcanEpisodicTurnInstruction(): string {
   );
 }
 
-function clip(text: string, max: number): string {
-  const t = text.trim();
-  if (t.length <= max) return t;
-  return `${t.slice(0, max - 1)}…`;
+function keepFull(text: string): string {
+  return text.trim();
 }
 
 /** Prefix safe to show while streaming (hold back partial begin marker). */
@@ -126,7 +127,7 @@ export function splitAssistantEpisodicSnapshot(full: string): SplitEpisodicResul
   const endIdx = findEndIndex(normalized, afterBegin, marker);
   const rawSnap =
     endIdx >= 0 ? normalized.slice(afterBegin, endIdx) : normalized.slice(afterBegin);
-  const episodicSnapshot = clip(rawSnap, ECAN_EPISODIC_SNAPSHOT_MAX_CHARS);
+  const episodicSnapshot = keepFull(rawSnap);
   const publicText = normalized.slice(0, begin).replace(/\s+$/, "");
   return {
     publicText,

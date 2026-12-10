@@ -33,6 +33,18 @@ export {
   type BriefAuditResult,
 } from "./delegation-brief-audit.js";
 
+export {
+  auditSubAgentDelegation,
+  type SubAgentDelegationAuditInput,
+  type SubAgentDelegationAuditResult,
+} from "./sub-agent-delegation-audit.js";
+
+export {
+  auditSignedProgramTemplate,
+  type SignedCompetenceAuditInput,
+  type SignedCompetenceAuditResult,
+} from "./signed-competence-audit.js";
+
 export * from "./competence-catalog-signing.js";
 
 export {
@@ -90,3 +102,38 @@ export {
 } from "./llm-judge-store.js";
 
 export { getOwmLedgerEventById } from "./owm-ledger-store.js";
+
+export {
+  renderAndLedgerToolResult,
+  type RenderAndLedgerToolResultInput,
+  type RenderAndLedgerToolResultOutput,
+} from "./render-and-ledger-tool-result.js";
+
+export {
+  auditHostToolInvocation,
+  refuseHostToolPayload,
+  type AuditHostToolInvocationInput,
+  type HostToolAuditVerdict,
+} from "./audit-host-tool-invocation.js";
+
+export {
+  listOwmToolPointerHints,
+  type ListOwmToolPointerHintsOptions,
+} from "./list-owm-tool-pointer-hints.js";
+
+export {
+  syncOwmTodosFromForeignList,
+  type ForeignTodoItem,
+  type SyncOwmTodosFromForeignListInput,
+  type SyncOwmTodosFromForeignListResult,
+} from "./sync-owm-todos-from-foreign-list.js";
+
+export {
+  createToolPointerRing,
+  type ToolPointerRing,
+} from "./tool-pointer-ring.js";
+
+export {
+  purgeOwmSession,
+  type PurgeOwmSessionResult,
+} from "./purge-owm-session.js";

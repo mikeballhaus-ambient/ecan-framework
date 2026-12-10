@@ -1,4 +1,7 @@
-import type { AssurancePolicy } from "@ecan-framework/core";
+import {
+  resolveOwmAgentScope,
+  type AssurancePolicy,
+} from "@ecan-framework/core";
 import { listOwmTodos, mutateOwmTodos } from "./owm-todo-store.js";
 import { peekNextOwmTurnIndex } from "./owm-store.js";
 
@@ -11,7 +14,7 @@ const MCP_TODO_INSTRUCTION_RE =
 
 /** Strip wrapping quotes / fancy quotes the walkthrough often includes. */
 export function normalizeOrchestratorTodoTitle(raw: string): string {
-  let t = raw.trim().slice(0, 500);
+  let t = raw.trim();
   t = t.replace(/^[\s"'“‘«]+/, "").replace(/[\s"'”’»]+$/, "").trim();
   return t;
 }
@@ -28,6 +31,7 @@ export function orchestratorTodosFromUserMessage(input: {
   sessionId: string;
   lastUser: string;
   assuranceProfile: AssurancePolicy | string;
+  agentScope?: string;
 }): string[] {
   if (MCP_TODO_INSTRUCTION_RE.test(input.lastUser)) return [];
   const match = input.lastUser.match(REMIND_RE);
@@ -35,17 +39,22 @@ export function orchestratorTodosFromUserMessage(input: {
   const title = normalizeOrchestratorTodoTitle(match[1]);
   if (!title) return [];
 
-  const open = listOwmTodos(input.sessionId).filter(
+  const agentScope = resolveOwmAgentScope(input.agentScope);
+  const open = listOwmTodos(input.sessionId, agentScope).filter(
     (t) => t.status === "pending" || t.status === "in_progress",
   );
   if (open.some((t) => titlesMatch(t.title, title))) {
     return [];
   }
 
-  const turnIndex = Math.max(0, peekNextOwmTurnIndex(input.sessionId) - 1);
+  const turnIndex = Math.max(
+    0,
+    peekNextOwmTurnIndex(input.sessionId, agentScope) - 1,
+  );
   const result = mutateOwmTodos({
     sessionId: input.sessionId,
-    body: { add: [{ title }], provenance: "orchestrator" },
+    agentScope,
+    body: { add: [{ title, agentScope }], provenance: "orchestrator" },
     assuranceProfile: input.assuranceProfile,
     turnIndex,
   });

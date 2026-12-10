@@ -2,12 +2,16 @@ import type {
   ToolResultDigest,
   ToolResultOffloadClass,
 } from "./tool-result-compact.js";
+import { defaultToolSurfaceAdapter } from "./tool-surface.js";
 
 /** Legacy hybrid threshold (inline mode only / tests); ECAN hybrid uses always-pointer. */
 export const MCP_TOOL_RESULT_INLINE_MAX_CHARS = 768;
 
-/** Short hint in tool pointer JSON (not full body — recall via memory_ledger_get). */
-export const MCP_TOOL_POINTER_ACTION_HINT_MAX_CHARS = 120;
+/**
+ * @deprecated No longer applied — actionHint is pass-through (compact-not-truncate).
+ * Kept for export/API stability.
+ */
+export const MCP_TOOL_POINTER_ACTION_HINT_MAX_CHARS = Number.MAX_SAFE_INTEGER;
 
 export const TOOL_RESULT_OFFLOAD_MODES = ["inline", "pointer", "hybrid"] as const;
 export type ToolResultOffloadMode = (typeof TOOL_RESULT_OFFLOAD_MODES)[number];
@@ -18,12 +22,12 @@ export type ToolResultPointerPayload = {
   ok: boolean;
   byteLen: number;
   actionHint: string;
-  recallTool: "memory_ledger_get";
+  recallTool: string;
   /** Host offload class — stateful tools may include `digest`. */
   offloadClass?: ToolResultOffloadClass;
   /**
    * Compact in-band state for the next hop (e.g. full todo UUIDs).
-   * Full body remains in the ledger; use memory_ledger_get only when needed.
+   * Full body remains in the ledger; use recall tool only when needed.
    */
   digest?: ToolResultDigest;
 };
@@ -37,18 +41,18 @@ export function buildToolResultPointerPayload(input: {
   actionHint: string;
   offloadClass?: ToolResultOffloadClass;
   digest?: ToolResultDigest;
+  recallTool?: string;
 }): ToolResultPointerPayload {
-  const hint = input.actionHint.trim();
-  const max = MCP_TOOL_POINTER_ACTION_HINT_MAX_CHARS;
-  const actionHint =
-    hint.length <= max ? hint : `${hint.slice(0, max - 1)}…`;
   const payload: ToolResultPointerPayload = {
     owmLedgerId: input.ledgerEventId,
     tool: input.toolName,
     ok: input.ok,
     byteLen: input.byteLen,
-    actionHint,
-    recallTool: "memory_ledger_get",
+    actionHint: input.actionHint.trim(),
+    recallTool:
+      input.recallTool?.trim() ||
+      defaultToolSurfaceAdapter.recallToolName ||
+      "memory_ledger_get",
   };
   if (input.offloadClass) payload.offloadClass = input.offloadClass;
   if (input.digest) payload.digest = input.digest;
@@ -66,15 +70,15 @@ export function buildToolCallPointerArguments(input: {
   owmLedgerId: string;
   toolCallId: string;
   actionHint: string;
+  recallTool?: string;
 }): string {
-  const hint = input.actionHint.trim();
-  const max = MCP_TOOL_POINTER_ACTION_HINT_MAX_CHARS;
-  const actionHint =
-    hint.length <= max ? hint : `${hint.slice(0, max - 1)}…`;
   return JSON.stringify({
     owmLedgerId: input.owmLedgerId,
     toolCallId: input.toolCallId,
-    recallTool: "memory_ledger_get" as const,
-    actionHint,
+    recallTool:
+      input.recallTool?.trim() ||
+      defaultToolSurfaceAdapter.recallToolName ||
+      "memory_ledger_get",
+    actionHint: input.actionHint.trim(),
   });
 }

@@ -1,7 +1,5 @@
 /**
  * @ecan-framework/core — pure ECAN framework primitives (no Fastify, SQLite, or Vue).
- * Target: publish from a separate ECAN source repo; Big Brain consumes releases.
- * Temporary compatibility: `@big-brain/shared` re-exports most symbols.
  */
 
 export {
@@ -58,6 +56,90 @@ export {
   type EcanRuntime,
   type CreateEcanRuntimeInput,
 } from "./ecan-runtime.js";
+
+export {
+  createToolRegistry,
+  registerTool,
+  registerTools,
+  getRegisteredTool,
+  buildDigestForTool,
+  digestSummaryForTool,
+  invokeRegisteredTool,
+  classifyRegisteredToolOffload,
+  toolSurfaceAdapterFromRegistry,
+  type ToolRegistry,
+  type RegisteredTool,
+  type ProjectAuditArgsResult,
+  ECAN_TOOL_REGISTRY_DOC,
+  ECAN_TOOL_REGISTRATION_ERROR_PREFIX,
+  ecanToolRegistrationMissingDigestHandlersMessage,
+} from "./tool-registry.js";
+
+export {
+  formatDigestSummary,
+  DIGEST_SUMMARY_DEFAULT_MAX,
+  DIGEST_SUMMARY_SHORT_CONTENT_MAX,
+  DIGEST_SUMMARY_SHORT_LINE_MAX,
+} from "./digest-summary.js";
+
+export {
+  buildNcpESlices,
+  estimateSharedFloorPromptTokens,
+} from "./ncp-slices.js";
+
+export {
+  isEpisodicLaunderingText,
+  isTrustedTaggedEpisodicCommit,
+} from "./episodic-laundering.js";
+
+export {
+  mergeEcanEffectiveConfig,
+  type MergeEcanEffectiveConfigInput,
+} from "./merge-ecan-effective-config.js";
+
+export {
+  buildChecklistOffloadSteering,
+  buildChecklistPrimacyLead,
+  checklistLagsDigestEvidence,
+  findChecklistLag,
+  buildSubmitWhenChecklistClosedSteering,
+  DEFAULT_EVIDENCE_DIGEST_PATTERN,
+  type BuildChecklistOffloadSteeringInput,
+  type BuildChecklistPrimacyLeadInput,
+  type ChecklistLagFamily,
+  type ChecklistLagMatch,
+} from "./checklist-offload-steering.js";
+
+export { formatEcanRefusal } from "./ecan-refusal.js";
+
+export {
+  AgentInteractionTypeSchema,
+  DEFAULT_AGENT_INTERACTION_TYPE,
+  owmUserTailDividerForInteraction,
+  type AgentInteractionType,
+} from "./agent-interaction-type.js";
+
+export {
+  buildDelegationExhaustionSteering,
+  OWM_CRITICAL_SPAWN_BUDGET_EXHAUSTED,
+  OWM_CRITICAL_CHILD_FINISHED_FAILURE,
+  type BuildDelegationExhaustionSteeringInput,
+} from "./delegation-exhaustion-steering.js";
+
+export {
+  projectMessagesForOwm,
+  extractLastToolTurn,
+  type OwmProjectableMessage,
+  type ProjectMessagesForOwmInput,
+  type ProjectMessagesForOwmResult,
+} from "./project-messages-owm.js";
+
+export {
+  OWM_DEFAULT_AGENT_SCOPE,
+  filterCheckpointsByAgentScope,
+  resolveOwmAgentScope,
+  type OwmSessionScope,
+} from "./owm-session-scope.js";
 
 export {
   EcanAssuranceProfileSchema,
@@ -123,8 +205,10 @@ export {
   type CompetenceProgramTemplate,
   NcpBenchArmSchema,
   type NcpBenchArm,
-  EcanLabSettingsSchema,
-  type EcanLabSettings,
+  EcanHostSettingsSchema,
+  type EcanHostSettings,
+  EcanConfigSourceSchema,
+  type EcanConfigSource,
   EcanToolResultOffloadModeSchema,
   type EcanToolResultOffloadMode,
   EcanEffectiveConfigSchema,
@@ -204,6 +288,8 @@ export {
 
 export {
   OWM_CURRENT_USER_DIVIDER,
+  OWM_TASK_BRIEF_DIVIDER,
+  OWM_AFTER_BRIEF_NEXT_ACTION_NUDGE,
   naivePriorTranscriptChars,
   maxOwmSectionCharsForInvariant,
   maxMemoryBodyCharsForCheckpoint,
@@ -212,7 +298,11 @@ export {
 
 export {
   OWM_NEURAL_MEMORY_HINTS_MAX_CHARS,
+  OWM_NEURAL_DIGEST_SUMMARY_LINE_MAX,
   buildNeuralMemoryHintsSection,
+  buildNeuralSessionTodosSection,
+  buildNeuralMemoryHeaderAndLedgersSection,
+  buildNeuralChecklistDisciplineLine,
   neuralMemoryHintsHaveContent,
   type BuildNeuralMemoryHintsInput,
   type OwmLedgerToolPointerHint,
@@ -247,6 +337,7 @@ export {
   turnPromptTokenPair,
   type TurnPromptTokenPair,
   accumulatePromptTokenTotals,
+  currentWindowPromptTokenPair,
   cumulativePromptTokenPairForTurn,
   computeCumulativeSavingsPercent,
   formatCumulativeSavingsTooltip,
@@ -256,6 +347,9 @@ export {
   maxAuditRiskBand,
   computeFallbackCounterfactualTokens,
   NCP_BENCH_ARM_SHORT,
+  NCP_BENCH_ARM_FULL_HISTORY,
+  ncpBenchArmProjectionHint,
+  formatNcpBenchArmSessionLabel,
   sessionHasIndicatorSignals,
   type EcanAuditRiskBand,
   type EcanSessionIndicatorsContext,

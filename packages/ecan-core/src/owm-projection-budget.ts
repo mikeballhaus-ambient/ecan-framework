@@ -4,9 +4,23 @@ import {
   projectionTurnLinePrefix,
 } from "./owm-projection-efficiency.js";
 
-/** Suffix on the synthetic user message before the live user text. */
+/** Suffix on the synthetic user message before live chat user text (`agentInteractionType: chat`). */
 export const OWM_CURRENT_USER_DIVIDER =
   "\n\n---\nCurrent user message:\n";
+
+/**
+ * Suffix before a fixed pack/automated task brief (`agentInteractionType: automated`).
+ * Avoids framing a static brief as a new user utterance each turn.
+ */
+export const OWM_TASK_BRIEF_DIVIDER =
+  "\n\n---\nTask brief (fixed reference for this agent scope — not a new request; items may already be [done] — trust Session todos / Session status, do not restart closed steps):\n";
+
+/**
+ * Closing line after Session status echo (automated projection only).
+ * Intended as the final prose before the model chooses the next tool.
+ */
+export const OWM_AFTER_BRIEF_NEXT_ACTION_NUDGE =
+  "**You now have the latest status on the brief above. Choose the next tool from the open Session status items — do not restart [done] steps.**";
 
 /** Sum of user + assistant content in client history before the latest user turn. */
 export function naivePriorTranscriptChars(
@@ -28,11 +42,15 @@ export function naivePriorTranscriptChars(
   return total;
 }
 
-/** Max chars for OWM section so `section + divider + lastUser` ≤ full client replay. */
+/**
+ * Max chars for OWM section so `section + divider + lastUser` ≤ full client replay.
+ * Pass `dividerLen` when using a non-default divider (e.g. automated task brief).
+ */
 export function maxOwmSectionCharsForInvariant(
   priorTranscriptChars: number,
+  dividerLen: number = OWM_CURRENT_USER_DIVIDER.length,
 ): number {
-  return Math.max(0, priorTranscriptChars - OWM_CURRENT_USER_DIVIDER.length);
+  return Math.max(0, priorTranscriptChars - dividerLen);
 }
 
 /** Per-checkpoint body cap from naive replay of that turn (NCP-E). */
@@ -45,8 +63,33 @@ export function maxMemoryBodyCharsForCheckpoint(cp: OwmCheckpoint): number {
   return Math.max(48, replay - prefix.length);
 }
 
+function extractNeuralSection(block: string): {
+  before: string;
+  neural: string;
+  after: string;
+} {
+  const idx = block.indexOf("[Neural memory");
+  if (idx < 0) return { before: block, neural: "", after: "" };
+  const rest = block.slice(idx);
+  const nextTurn = rest.search(/\n• Turn \d+|\n\[Earlier/);
+  if (nextTurn > 0) {
+    return {
+      before: block.slice(0, idx).trimEnd(),
+      neural: rest.slice(0, nextTurn).trim(),
+      after: rest.slice(nextTurn).trimStart(),
+    };
+  }
+  return {
+    before: block.slice(0, idx).trimEnd(),
+    neural: rest.trim(),
+    after: "",
+  };
+}
+
 /**
- * Shrink projection text until ≤ maxChars, preferring to drop hints/rollup before turn facts.
+ * Shrink projection text until ≤ maxChars.
+ * **Neural memory digests are never dropped** — shrink rollup / turn lines only.
+ * If digests alone exceed maxChars, the section grows to fit them.
  */
 export function shrinkOwmProjectionBlock(
   block: string,
@@ -57,51 +100,53 @@ export function shrinkOwmProjectionBlock(
   if (maxChars <= 0) return "";
   if (trimmed.length <= maxChars) return trimmed;
 
-  let working = trimmed;
+  const { before, neural, after } = extractNeuralSection(trimmed);
+  const neuralBudget = neural ? neural.length + (before || after ? 2 : 0) : 0;
+  const otherBudget = Math.max(0, maxChars - neuralBudget);
 
-  const dropNeuralHints = () => {
-    const idx = working.indexOf("[Neural memory");
-    if (idx < 0) return;
-    const rest = working.slice(idx);
-    const nextTurn = rest.search(/\n• Turn \d+|\n\[Earlier/);
-    if (nextTurn > 0) {
-      working = (working.slice(0, idx) + rest.slice(nextTurn)).trim();
-    } else {
-      working = working.slice(0, idx).trim();
-    }
-  };
+  let other = [before, after].filter(Boolean).join("\n\n").trim();
 
   const dropRollup = () => {
-    working = working.replace(
-      /\n• Turns \d+–\d+ \(rolled up\):[\s\S]*?(?=\n• Turn \d+|$)/,
-      "",
-    ).trim();
+    other = other
+      .replace(
+        /\n• Turns \d+–\d+ \(rolled up\):[\s\S]*?(?=\n• Turn \d+|$)/,
+        "",
+      )
+      .trim();
   };
 
   const keepRecentTurnLines = (count: number) => {
-    const headerMatch = working.match(
-      /^\[Earlier turns[\s\S]*?\]\n*/,
-    );
-    const header = headerMatch?.[0] ?? "";
-    const body = working.slice(header.length);
+    const earlierIdx = other.indexOf("[Earlier turns");
+    const preamble =
+      earlierIdx >= 0 ? other.slice(0, earlierIdx).trimEnd() : "";
+    const fromEarlier = earlierIdx >= 0 ? other.slice(earlierIdx) : other;
+    const headerMatch = fromEarlier.match(/^\[Earlier turns[^\n]*\]\n*/);
+    const earlierHeader = headerMatch?.[0] ?? "";
+    const body = fromEarlier.slice(earlierHeader.length);
     const turnLines = body.split(/\n(?=• Turn \d+)/).filter((l) => l.trim());
+    if (turnLines.length === 0) return;
     const kept = turnLines.slice(-count);
-    working = (header + kept.join("\n")).trim();
+    const prefix = [preamble, earlierHeader.trimEnd()].filter(Boolean).join("\n\n");
+    other = (prefix ? `${prefix}\n` : "") + kept.join("\n");
+    other = other.trim();
   };
 
-  dropNeuralHints();
-  if (working.length <= maxChars) return working;
-
-  dropRollup();
-  if (working.length <= maxChars) return working;
-
-  for (const keep of [3, 2, 1]) {
-    keepRecentTurnLines(keep);
-    if (working.length <= maxChars) return working;
+  if (other.length > otherBudget) {
+    dropRollup();
+  }
+  if (other.length > otherBudget) {
+    for (const keep of [3, 2, 1]) {
+      keepRecentTurnLines(keep);
+      if (other.length <= otherBudget) break;
+    }
+  }
+  // Compact-not-truncate: never head-ellipsis non-Neural remainder; prefer dropping
+  // older turn lines via keepRecentTurnLines above. If still over budget, keep Neural
+  // intact and omit remaining other (no mid-string chop of evidence).
+  if (other.length > otherBudget) {
+    other = "";
   }
 
-  if (working.length > maxChars) {
-    return `${working.slice(0, Math.max(1, maxChars - 1))}…`;
-  }
-  return working;
+  const parts = [neural, other].filter(Boolean);
+  return parts.join("\n\n").trim();
 }

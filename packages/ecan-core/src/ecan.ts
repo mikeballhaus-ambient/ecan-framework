@@ -14,7 +14,7 @@ export type EcanAssuranceProfile = z.infer<typeof EcanAssuranceProfileSchema>;
 export const NcpBenchArmSchema = z.enum(["a", "b", "c", "ecan"]);
 export type NcpBenchArm = z.infer<typeof NcpBenchArmSchema>;
 
-/** Lab/env tool-result offload mode. */
+/** Host-configured tool-result offload mode. */
 export const EcanToolResultOffloadModeSchema = z.enum([
   "inline",
   "pointer",
@@ -24,24 +24,27 @@ export type EcanToolResultOffloadMode = z.infer<
   typeof EcanToolResultOffloadModeSchema
 >;
 
-/** Vendor-neutral program template competence id (e.g. `bb.program.foo.v1`). */
+/** Vendor-neutral program template competence id (e.g. `acme.program.foo.v1`). */
 export const ProgramTemplateCompetenceIdSchema = z
   .string()
   .regex(/^[a-z][a-z0-9_-]*\.program\./)
   .min(8)
   .max(64);
 
-/** ECAN lab overrides (SQLite `ecan_lab_policy`); seeded once from host lab JSON. */
-export const EcanLabSettingsSchema = z.object({
+/**
+ * Persisted host operator overrides (`EcanHostSettings`), e.g. app KV / settings DB.
+ * Hosts may also seed from bootstrap JSON; shape is app-agnostic (no product-specific keys).
+ */
+export const EcanHostSettingsSchema = z.object({
   /** Signed program template competence id applied when high-assurance clamps turns. */
   assuranceProgramTemplateId: ProgramTemplateCompetenceIdSchema.optional(),
   ecanReference: z.boolean().optional(),
   compactCompiler: z.boolean().optional(),
   /**
-   * @deprecated Prefer {@link assurancePolicy} document. Still expands to a shipped preset.
+   * @deprecated Prefer {@link assurancePolicy} object. Still expands to a shipped preset.
    */
   assuranceProfile: EcanAssuranceProfileSchema.optional(),
-  /** Full assurance policy document (composition / overrides). Wins over assuranceProfile. */
+  /** Full assurance policy object (composition / overrides). Wins over assuranceProfile. */
   assurancePolicy: AssurancePolicySchema.optional(),
   ncpBenchmarkMode: z.boolean().optional(),
   /** When benchmark mode is on, optionally apply this arm to every chat request from the UI. */
@@ -52,18 +55,23 @@ export const EcanLabSettingsSchema = z.object({
   /** MCP tool-result offload: inline | pointer | hybrid (default hybrid when ECAN on). */
   toolResultOffload: EcanToolResultOffloadModeSchema.optional(),
   subAgentPolicy: SubAgentPolicySchema.optional(),
-  /** P4 MCP tool argument policy (paths, fetch URLs, SQLite tables) — lab + seed JSON. */
+  /** P4 MCP tool argument policy (paths, fetch URLs, SQLite tables) — host store + seed JSON. */
   mcpToolArgPolicy: McpToolArgPolicySchema.optional(),
 });
-export type EcanLabSettings = z.infer<typeof EcanLabSettingsSchema>;
+export type EcanHostSettings = z.infer<typeof EcanHostSettingsSchema>;
+
+/** Provenance for merged effective config: deployment env vs persisted host settings. */
+export const EcanConfigSourceSchema = z.enum(["env", "host"]);
+export type EcanConfigSource = z.infer<typeof EcanConfigSourceSchema>;
 
 export const EcanEffectiveConfigSchema = z.object({
-  labEnabled: z.boolean(),
+  /** When true, persisted host settings participate in the effective config merge. */
+  hostSettingsEnabled: z.boolean(),
   ecanReference: z.boolean(),
   compactCompiler: z.boolean(),
   /** Legacy preset id when the resolved policy matches a shipped preset; else policy.id. */
   assuranceProfile: z.string().min(1),
-  /** Resolved policy document (always present after host resolve). */
+  /** Resolved policy object (always present after host resolve). */
   assurancePolicy: AssurancePolicySchema,
   ncpBenchmarkMode: z.boolean(),
   defaultNcpBenchArm: NcpBenchArmSchema.nullish(),
@@ -71,12 +79,12 @@ export const EcanEffectiveConfigSchema = z.object({
   chatPromptDebug: z.boolean(),
   toolResultOffload: EcanToolResultOffloadModeSchema,
   sources: z.object({
-    ecanReference: z.enum(["env", "lab"]),
-    compactCompiler: z.enum(["env", "lab"]),
-    assuranceProfile: z.enum(["env", "lab"]),
-    ncpBenchmarkMode: z.enum(["env", "lab"]),
-    chatPromptDebug: z.enum(["env", "lab"]),
-    toolResultOffload: z.enum(["env", "lab"]),
+    ecanReference: EcanConfigSourceSchema,
+    compactCompiler: EcanConfigSourceSchema,
+    assuranceProfile: EcanConfigSourceSchema,
+    ncpBenchmarkMode: EcanConfigSourceSchema,
+    chatPromptDebug: EcanConfigSourceSchema,
+    toolResultOffload: EcanConfigSourceSchema,
   }),
 });
 export type EcanEffectiveConfig = z.infer<typeof EcanEffectiveConfigSchema>;
@@ -178,6 +186,8 @@ export const OwmTodoSchema = z.object({
   title: z.string(),
   status: OwmTodoStatusSchema,
   detail: z.string().optional(),
+  /** Host agent scope id (e.g. nested delegate `root.child1`); omitted uses default companion scope. */
+  agentScope: z.string().min(1).max(128).optional(),
   provenance: OwmProvenanceSchema,
   createdAt: z.string().datetime(),
   updatedAt: z.string().datetime(),
@@ -187,6 +197,8 @@ export type OwmTodo = z.infer<typeof OwmTodoSchema>;
 export const OwmLedgerEventSchema = z.object({
   id: z.string().uuid(),
   sessionId: z.string().uuid(),
+  /** Host agent partition within sessionId (default companion). */
+  agentScope: z.string().min(1).max(128).optional(),
   turnIndex: z.number().int().nonnegative(),
   eventType: z.string(),
   payloadJson: z.string(),
@@ -220,6 +232,8 @@ export const OwmTodoMutateSchema = z.object({
       z.object({
         title: z.string().min(1).max(500),
         detail: z.string().max(2000).optional(),
+        /** Persist into owm_todos.agent_scope (default companion). */
+        agentScope: z.string().min(1).max(128).optional(),
       }),
     )
     .optional(),
@@ -309,6 +323,8 @@ export type OwmFieldKey = z.infer<typeof OwmFieldKeySchema>;
 
 export const OwmCheckpointSchema = z.object({
   sessionId: z.string().uuid(),
+  /** Host agent partition within sessionId (default companion). */
+  agentScope: z.string().min(1).max(128).optional(),
   turnIndex: z.number().int().nonnegative(),
   lastUserMessage: z.string(),
   ragDatasetIds: z.array(z.string().uuid()),
@@ -407,7 +423,7 @@ export type ProgramTemplateCatalogEntry = z.infer<
   typeof ProgramTemplateCatalogEntrySchema
 >;
 
-/** Body for lab UI create/update of SQLite catalog program templates. */
+/** Body for host console create/update of catalog program templates. */
 export const ProgramTemplateUpsertBodySchema = z.object({
   /** Omitted on create → server/UI derives from `name`. */
   competenceId: ProgramTemplateCompetenceIdSchema.optional(),
@@ -418,7 +434,7 @@ export type ProgramTemplateUpsertBody = z.infer<
   typeof ProgramTemplateUpsertBodySchema
 >;
 
-/** Lab UI: sign an MCP server row for high-assurance tool allowlists. */
+/** Host console: sign an MCP server row for high-assurance tool allowlists. */
 export const McpCatalogUpsertBodySchema = z.object({
   competenceId: z.string().min(8).max(64).optional(),
   name: z.string().min(1).max(80),
@@ -431,7 +447,7 @@ export const McpCatalogPatchBodySchema = z.object({
 });
 export type McpCatalogPatchBody = z.infer<typeof McpCatalogPatchBodySchema>;
 
-/** Lab UI: sign a dataset row for high-assurance retrieve allowlists. */
+/** Host console: sign a dataset row for high-assurance retrieve allowlists. */
 export const DatasetCatalogUpsertBodySchema = z.object({
   competenceId: z.string().min(8).max(64).optional(),
   name: z.string().min(1).max(80),

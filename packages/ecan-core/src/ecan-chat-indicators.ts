@@ -33,6 +33,39 @@ export const NCP_BENCH_ARM_SHORT: Record<NcpBenchArm, string> = {
   ecan: "ECAN",
 };
 
+/** NCP arms that use full client history on the LLM path when bench gating applies (host-defined; void a/c). */
+export const NCP_BENCH_ARM_FULL_HISTORY: ReadonlySet<NcpBenchArm> = new Set([
+  "a",
+  "c",
+]);
+
+/** Short projection hint for session strip / tooltips (void-aligned; hosts may map arms differently). */
+export function ncpBenchArmProjectionHint(arm: NcpBenchArm): string {
+  return NCP_BENCH_ARM_FULL_HISTORY.has(arm)
+    ? "full history"
+    : "OWM projection";
+}
+
+/** e.g. `Arm ecan (OWM projection)` — arm id stays lowercase per NcpBenchArm enum. */
+export function formatNcpBenchArmSessionLabel(arm: NcpBenchArm): string {
+  return `Arm ${arm} (${ncpBenchArmProjectionHint(arm)})`;
+}
+
+function formatSessionTokenUsageMetrics(
+  ecanTokens: number | null,
+  baselineTokens: number | null,
+): string {
+  const usage =
+    ecanTokens != null
+      ? `Token usage ${formatTok(ecanTokens)}`
+      : "Token usage —";
+  const base =
+    baselineTokens != null
+      ? `Baseline ${formatTok(baselineTokens)}`
+      : "Baseline —";
+  return `${usage} · ${base}`;
+}
+
 const BAND_RANK: Record<EcanAuditRiskBand, number> = {
   companion: 0,
   low: 1,
@@ -159,7 +192,7 @@ export function turnPromptTokenPair(
   };
 }
 
-/** Sum ECAN + baseline prompt totals across assistant turns (in order). */
+/** Sum ECAN + baseline prompt totals across assistant turns (lifetime prefill). */
 export function accumulatePromptTokenTotals(
   manifests: PlaneManifest[],
 ): SessionPromptTokenPair {
@@ -190,11 +223,36 @@ export function accumulatePromptTokenTotals(
   };
 }
 
-/** Running session totals through this assistant turn (inclusive). */
+/**
+ * True running context window at the latest included turn (ECAN send vs
+ * full-history baseline for that same turn) — not a sum across turns.
+ */
+export function currentWindowPromptTokenPair(
+  manifestsThroughThisTurn: PlaneManifest[],
+): TurnPromptTokenPair {
+  if (manifestsThroughThisTurn.length === 0) {
+    return { ecanTokens: null, baselineTokens: null };
+  }
+  const idx = manifestsThroughThisTurn.length - 1;
+  const latest = manifestsThroughThisTurn[idx]!;
+  const prior = manifestsThroughThisTurn.slice(0, idx);
+  const fallback = computeFallbackCounterfactualTokens(
+    prior,
+    latest.promptMessageCount ?? 0,
+  );
+  return turnPromptTokenPair(latest, {
+    fallbackCounterfactualTokens: fallback,
+  });
+}
+
+/**
+ * @deprecated Name kept for hosts; returns {@link currentWindowPromptTokenPair}
+ * (running context window), not lifetime summed prefills.
+ */
 export function cumulativePromptTokenPairForTurn(
   manifestsThroughThisTurn: PlaneManifest[],
 ): TurnPromptTokenPair {
-  return accumulatePromptTokenTotals(manifestsThroughThisTurn);
+  return currentWindowPromptTokenPair(manifestsThroughThisTurn);
 }
 
 export function computeCumulativeSavingsPercent(
@@ -211,12 +269,12 @@ export function computeCumulativeSavingsPercent(
   return Math.min(99, Math.round((1 - ecanTokens / baselineTokens) * 100));
 }
 
-/** Tooltip for per-message chips showing running session prefill totals. */
+/** Tooltip for per-message chips showing the running context window at this turn. */
 export function formatCumulativeSavingsTooltip(
   manifestsThroughThisTurn: PlaneManifest[],
   options?: TurnSavingsLabelOptions,
 ): string | undefined {
-  const pair = cumulativePromptTokenPairForTurn(manifestsThroughThisTurn);
+  const pair = currentWindowPromptTokenPair(manifestsThroughThisTurn);
   const { ecanTokens, baselineTokens } = pair;
   if (ecanTokens == null) return undefined;
 
@@ -226,11 +284,11 @@ export function formatCumulativeSavingsTooltip(
   const pct = computeCumulativeSavingsPercent(pair);
 
   const lines = [
-    `Session prompt sent so far (through turn ${turnCount}): ~${ecanTokens} tokens — sum of actual LLM prefills on every assistant reply in this tab (each turn includes system, projection, tools, and tool-loop rounds).`,
+    `Context window at turn ${turnCount}: ~${ecanTokens} tokens (ECAN prompt this send — system, projection, tools, in-band tool rounds).`,
   ];
   if (baselineTokens != null) {
     lines.push(
-      `Full-chat baseline so far: ~${baselineTokens} tokens — same turns as if every message used full client history on pass 1 and inlined tool results.`,
+      `Baseline window same turn: ~${baselineTokens} tokens — full client history + inlined tool results on pass 1.`,
     );
   }
   const latestSlices = latest?.ncpESlices;
@@ -245,10 +303,10 @@ export function formatCumulativeSavingsTooltip(
     }
   }
   if (pct != null && pct > 0) {
-    lines.push(`Estimated gross savings vs baseline so far: ~${pct}%.`);
+    lines.push(`This turn’s window vs baseline: ~${pct}% smaller.`);
   } else if (baselineTokens != null && ecanTokens > baselineTokens) {
     lines.push(
-      "No net savings yet: ECAN path has used more prefill than the naive baseline so far.",
+      "This turn: ECAN window is larger than the naive full-history baseline.",
     );
   } else if (
     baselineTokens != null &&
@@ -256,7 +314,7 @@ export function formatCumulativeSavingsTooltip(
     (pct == null || pct <= 0)
   ) {
     lines.push(
-      "At floor: gross savings ≤0% or within noise — system/MCP dominate; check variable-slice ε or longer threads / tool offload.",
+      "At floor: window savings ≤0% or within noise — system/MCP dominate; check variable-slice ε or longer threads / tool offload.",
     );
   } else if (projection === "full_history") {
     lines.push(
@@ -379,18 +437,25 @@ export type EcanSessionIndicatorsContext = {
 };
 
 export type SessionPromptTokenPair = {
-  /** Sum of per-turn ECAN prompt tokens across the session. */
+  /** Running ECAN context window (latest turn prompt), or lifetime sum when from accumulate*. */
   ecanTokens: number | null;
-  /** Sum of per-turn full-history baseline tokens across the session. */
+  /** Running baseline context window (latest turn), or lifetime sum when from accumulate*. */
   baselineTokens: number | null;
 };
 
 export type EcanSessionIndicatorsRollup = {
   auditRiskBand: EcanAuditRiskBand;
+  /** Latest-turn window savings % (ECAN vs baseline for that send). */
   cumulativeSavingsPercent: number | null;
-  /** Sum of `estimatedPromptTokens` across assistant turns (session tab fallback). */
+  /**
+   * Running ECAN context window (latest assistant turn `estimatedPromptTokens`).
+   * Field name kept for hosts; value is no longer a lifetime sum.
+   */
   accumulatedPromptTokens: number | null;
-  /** Sum of counterfactual (or fallback) baseline tokens across assistant turns. */
+  /**
+   * Running baseline context window (latest turn counterfactual / fallback).
+   * Field name kept for hosts; value is no longer a lifetime sum.
+   */
   accumulatedBaselineTokens: number | null;
   assistantTurns: number;
   /** Latest NCP arm seen on assistant manifests (for tab label). */
@@ -445,21 +510,8 @@ export function rollupSessionEcanIndicators(
     auditRiskBand = maxAuditRiskBand(auditRiskBand, "medium");
   }
 
-  const savings = manifests
-    .map((m, idx) => {
-      const prior = manifests.slice(0, idx);
-      const fallback = computeFallbackCounterfactualTokens(prior, m.promptMessageCount ?? 0);
-      return computeTurnSavingsPercent(m, { fallbackCounterfactualTokens: fallback });
-    })
-    .filter((p): p is number => p != null);
-
-  const cumulativeSavingsPercent =
-    savings.length > 0
-      ? Math.round(savings.reduce((a, b) => a + b, 0) / savings.length)
-      : null;
-
-  const { ecanTokens: accumulatedPromptTokens, baselineTokens: accumulatedBaselineTokens } =
-    accumulatePromptTokenTotals(manifests);
+  const windowPair = currentWindowPromptTokenPair(manifests);
+  const cumulativeSavingsPercent = computeCumulativeSavingsPercent(windowPair);
 
   const lastNcpBenchArm =
     context?.ncpBenchArm ??
@@ -468,8 +520,8 @@ export function rollupSessionEcanIndicators(
   return {
     auditRiskBand,
     cumulativeSavingsPercent,
-    accumulatedPromptTokens,
-    accumulatedBaselineTokens,
+    accumulatedPromptTokens: windowPair.ecanTokens,
+    accumulatedBaselineTokens: windowPair.baselineTokens,
     assistantTurns,
     lastNcpBenchArm,
   };
@@ -490,7 +542,7 @@ export function formatSessionSavingsBarLabel(
   const n = rollup.assistantTurns;
   const turnSuffix =
     n > 0 ? ` · ${n} assistant turn${n === 1 ? "" : "s"}` : "";
-  return `Session ${ecan} · ${base}${turnSuffix}`;
+  return `Window ${ecan} · ${base}${turnSuffix}`;
 }
 
 export function formatSessionSavingsTooltip(
@@ -498,31 +550,30 @@ export function formatSessionSavingsTooltip(
   context?: EcanSessionIndicatorsContext,
 ): string {
   const lines: string[] = [
-    "Session totals: sum of per-assistant-turn prompt sizes (ECAN vs full-history baseline).",
+    "Running context window (latest assistant turn): ECAN prompt vs full-history baseline for that same send.",
   ];
   const n = rollup.assistantTurns;
   if (n > 0) {
-    lines.push(`${n} assistant turn${n === 1 ? "" : "s"} in this tab.`);
+    lines.push(`${n} assistant turn${n === 1 ? "" : "s"} so far in this scope.`);
   }
   const arm = context?.ncpBenchArm ?? rollup.lastNcpBenchArm;
   if (context?.ncpBenchmarkMode && arm) {
-    lines.push(`NCP benchmark arm: ${NCP_BENCH_ARM_SHORT[arm]}.`);
+    lines.push(`NCP benchmark arm: ${formatNcpBenchArmSessionLabel(arm)}.`);
+  }
+  const { ecanTokens, baselineTokens } = sessionPromptTokenPair(rollup);
+  if (ecanTokens != null) {
+    lines.push(`Token usage now: ~${ecanTokens} tokens.`);
+  }
+  if (baselineTokens != null) {
+    lines.push(`Baseline window now: ~${baselineTokens} tokens.`);
   }
   if (
     rollup.cumulativeSavingsPercent != null &&
     rollup.cumulativeSavingsPercent > 0
   ) {
     lines.push(
-      `Average per-turn savings vs baseline: ~${rollup.cumulativeSavingsPercent}%.`,
+      `This turn’s window vs baseline: ~${rollup.cumulativeSavingsPercent}% smaller.`,
     );
-  }
-  const { ecanTokens, baselineTokens } = sessionPromptTokenPair(rollup);
-  if (ecanTokens != null && baselineTokens != null && baselineTokens > ecanTokens) {
-    const pct = Math.min(
-      99,
-      Math.round((1 - ecanTokens / baselineTokens) * 100),
-    );
-    lines.push(`Cumulative session savings vs summed baseline: ~${pct}%.`);
   }
   return lines.join(" ");
 }
@@ -537,19 +588,17 @@ export function formatSessionSavingsMicroLabel(
     context?.delegationScopesLocked;
   if (!show) return null;
 
-  const arm =
+  const resolvedArm =
     context?.ncpBenchmarkMode && (context.ncpBenchArm ?? rollup.lastNcpBenchArm)
-      ? `${NCP_BENCH_ARM_SHORT[context.ncpBenchArm ?? rollup.lastNcpBenchArm!]} · `
-      : "";
+      ? (context.ncpBenchArm ?? rollup.lastNcpBenchArm!)
+      : undefined;
 
   const { ecanTokens, baselineTokens } = sessionPromptTokenPair(rollup);
-  const ecan =
-    ecanTokens != null ? `ECAN ${formatTok(ecanTokens)}` : "ECAN —";
-  const base =
-    baselineTokens != null
-      ? `BASELINE ${formatTok(baselineTokens)}`
-      : "BASELINE —";
-  return `${arm}${ecan} · ${base}`;
+  const metrics = formatSessionTokenUsageMetrics(ecanTokens, baselineTokens);
+  if (resolvedArm) {
+    return `${formatNcpBenchArmSessionLabel(resolvedArm)} — ${metrics}`;
+  }
+  return metrics;
 }
 
 export function formatSessionRiskMicroLabel(

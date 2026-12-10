@@ -6,7 +6,7 @@ let getDbFn: DbFactory | null = null;
 
 /**
  * Host apps must call this once after opening their SQLite database
- * (e.g. Big Brain `initDb` → `configureEcanSqlite(getDb)`).
+ * (pass the host's `getDb` factory).
  */
 export function configureEcanSqlite(getDb: DbFactory): void {
   getDbFn = getDb;

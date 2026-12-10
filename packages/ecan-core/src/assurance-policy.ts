@@ -29,8 +29,9 @@ export type EpisodicDefaultForModelHypothesis = z.infer<
 >;
 
 /**
- * Serializable assurance policy document — behavior from fields, not profile name.
- * Hosts compose with {@link defineAssurancePolicy}; three presets ship in-package.
+ * Serializable assurance policy object (plain data / Zod) — behavior from fields, not profile name.
+ * Not a filesystem artifact: hosts pass objects from code or their own config store.
+ * Compose with {@link defineAssurancePolicy}; three presets ship in-package.
  */
 export const AssurancePolicySchema = z.object({
   id: z.string().min(1).max(128),
@@ -120,7 +121,7 @@ export function defineAssurancePolicy<TId extends string>(
   }) as AssurancePolicy<TId>;
 }
 
-/** Map legacy enum / preset id → shipped policy document. */
+/** Map legacy enum / preset id → shipped policy object. */
 export function assurancePolicyFromProfileId(
   profile: LegacyProfileId | string,
 ): AssurancePolicy {
@@ -136,7 +137,7 @@ export function assurancePolicyFromProfileId(
 }
 
 /**
- * Resolve lab input: full document preferred; legacy `assuranceProfile` string expands to preset.
+ * Resolve host settings input: full policy object preferred; legacy `assuranceProfile` string expands to preset.
  */
 export function resolveAssurancePolicy(input: {
   assurancePolicy?: unknown;
@@ -155,7 +156,7 @@ export function resolveAssurancePolicy(input: {
   return { ...assurancePresets.standard };
 }
 
-/** Accept either a policy document or legacy profile string at audit call sites. */
+/** Accept either a policy object or legacy profile string at audit call sites. */
 export function coerceAssurancePolicy(
   policyOrProfile: AssurancePolicy | LegacyProfileId | string | undefined,
   fallback: LegacyProfileId = "standard",

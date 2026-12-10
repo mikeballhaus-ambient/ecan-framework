@@ -1,10 +1,5 @@
-import { MCP_TOOL_POINTER_ACTION_HINT_MAX_CHARS } from "./tool-result-offload.js";
-
-function truncateHint(text: string): string {
-  const hint = text.replace(/\s+/g, " ").trim();
-  const max = MCP_TOOL_POINTER_ACTION_HINT_MAX_CHARS;
-  if (!hint) return "";
-  return hint.length <= max ? hint : `${hint.slice(0, max - 1)}…`;
+function normalizeHint(text: string): string {
+  return text.replace(/\s+/g, " ").trim();
 }
 
 function stripServerPrefix(toolName: string): string {
@@ -71,7 +66,7 @@ function hintForTodoTool(base: string, args: Record<string, unknown>): string | 
   }
 }
 
-/** Compact hint from tool name + request arguments (assistant `tool_calls` or pre-run). */
+/** Compact hint from tool name + request arguments (shape compact — no length truncate). */
 export function buildToolRequestActionHint(
   toolName: string,
   argsJson?: string,
@@ -80,33 +75,33 @@ export function buildToolRequestActionHint(
   const args = parseArgsJson(argsJson);
 
   const todoHint = hintForTodoTool(base, args);
-  if (todoHint) return truncateHint(todoHint);
+  if (todoHint) return normalizeHint(todoHint);
 
   const path = pathFromArgs(args);
   if (path && FS_READ.test(base)) {
-    return truncateHint(`read ${path}`);
+    return normalizeHint(`read ${path}`);
   }
   if (path && (FS_WRITE.test(base) || FS_EDIT.test(base))) {
     const lines = lineCountFromContent(args.content ?? args.text);
     if (lines !== undefined) {
-      return truncateHint(`wrote ${path} (${lines} lines)`);
+      return normalizeHint(`wrote ${path} (${lines} lines)`);
     }
-    return truncateHint(`wrote ${path}`);
+    return normalizeHint(`wrote ${path}`);
   }
   if (path) {
-    return truncateHint(`${base} ${path}`);
+    return normalizeHint(`${base} ${path}`);
   }
 
   if (base === "memory_ledger_get" && typeof args.owmLedgerId === "string") {
-    return truncateHint(`recall ledger ${args.owmLedgerId.slice(0, 8)}…`);
+    return normalizeHint(`recall ledger ${args.owmLedgerId}`);
   }
 
   const keys = Object.keys(args).filter((k) => k !== "sessionId");
-  if (keys.length === 0) return truncateHint(base);
-  return truncateHint(`${base} (${keys.slice(0, 3).join(", ")})`);
+  if (keys.length === 0) return normalizeHint(base);
+  return normalizeHint(`${base} (${keys.join(", ")})`);
 }
 
-/** Hint for tool **results** (pointer); prefers parsed args, else one-line result text. */
+/** Hint for tool **results** (pointer); prefers parsed args, else full one-line result text. */
 export function buildToolResultActionHint(input: {
   toolName: string;
   toolArgs?: Record<string, unknown>;
@@ -116,23 +111,23 @@ export function buildToolResultActionHint(input: {
   const fromArgs = input.toolArgs;
   if (fromArgs && Object.keys(fromArgs).length > 0) {
     const todoHint = hintForTodoTool(base, fromArgs);
-    if (todoHint) return truncateHint(todoHint);
+    if (todoHint) return normalizeHint(todoHint);
     const path = pathFromArgs(fromArgs);
-    if (path && FS_READ.test(base)) return truncateHint(`read ${path}`);
+    if (path && FS_READ.test(base)) return normalizeHint(`read ${path}`);
     if (path && (FS_WRITE.test(base) || FS_EDIT.test(base))) {
       const lines = lineCountFromContent(fromArgs.content ?? fromArgs.text);
-      if (lines !== undefined) return truncateHint(`wrote ${path} (${lines} lines)`);
-      return truncateHint(`wrote ${path}`);
+      if (lines !== undefined) return normalizeHint(`wrote ${path} (${lines} lines)`);
+      return normalizeHint(`wrote ${path}`);
     }
   }
 
   const oneLine = (input.fullText ?? "").replace(/\s+/g, " ").trim();
-  if (!oneLine) return truncateHint(base);
+  if (!oneLine) return normalizeHint(base);
 
   if (FS_READ.test(base)) {
     const m = oneLine.match(/"path"\s*:\s*"([^"]+)"/) ?? oneLine.match(/^\/[^\s]+/);
-    if (m) return truncateHint(`read ${m[1] ?? m[0]}`);
+    if (m) return normalizeHint(`read ${m[1] ?? m[0]}`);
   }
 
-  return truncateHint(oneLine);
+  return normalizeHint(oneLine);
 }

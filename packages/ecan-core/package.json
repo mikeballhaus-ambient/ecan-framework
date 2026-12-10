@@ -1,6 +1,6 @@
 {
   "name": "@ecan-framework/core",
-  "version": "0.2.0",
+  "version": "0.2.5",
   "description": "ECAN framework core — pure types, OWM projection, tool digests, NCP helpers (no DB/HTTP)",
   "license": "Apache-2.0",
   "author": {

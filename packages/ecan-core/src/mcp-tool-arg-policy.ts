@@ -13,7 +13,7 @@ export type McpPresetToolArgRules = z.infer<typeof McpPresetToolArgRulesSchema>;
 
 export const McpToolArgPolicySchema = z.object({
   enabled: z.boolean().default(true),
-  /** Keys: host competence ids (e.g. `bb.preset.filesystem.v1`). */
+  /** Keys: host competence ids (e.g. `acme.preset.filesystem.v1`). */
   rulesByCompetenceId: z
     .record(McpPresetToolArgRulesSchema)
     .optional()

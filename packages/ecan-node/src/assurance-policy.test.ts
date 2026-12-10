@@ -32,14 +32,14 @@ describe("AssurancePolicy composition", () => {
 
   it("resolve prefers assurancePolicy document", () => {
     const custom = defineAssurancePolicy(assurancePresets.standard, {
-      id: "corp.lab.v1",
+      id: "corp.custom.v1",
       zeroSpawn: false,
     });
     const resolved = resolveAssurancePolicy({
       assurancePolicy: custom,
       assuranceProfile: "high-assurance",
     });
-    expect(resolved.id).toBe("corp.lab.v1");
+    expect(resolved.id).toBe("corp.custom.v1");
     expect(resolved.zeroSpawn).toBe(false);
   });
 

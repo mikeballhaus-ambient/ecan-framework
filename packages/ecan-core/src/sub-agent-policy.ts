@@ -8,7 +8,7 @@ export type SubAgentBriefGateLevel = z.infer<
 
 /**
  * Engineer-tunable sub-agent (delegation) controls.
- * Host apps persist this (e.g. lab policy JSON / SQLite) and supply product template ids.
+ * Host apps persist this (e.g. host policy JSON / SQLite) and supply product template ids.
  */
 export const SubAgentPolicySchema = z.object({
   /** Master gate before `POST /sessions/delegations` creates a row / WS tab event. */
@@ -24,7 +24,7 @@ export const SubAgentPolicySchema = z.object({
   /** Applied when caller omits `childProgramTemplateId` and policy requires one. */
   defaultChildProgramTemplateId: z.string().min(3).max(64).optional(),
   /** Policy cap on request `maxChildTurns`; `0` = no cap. */
-  maxChildTurnsCap: z.number().int().min(0).max(10).default(10),
+  maxChildTurnsCap: z.number().int().min(0).max(48).default(10),
   /** Concurrent active delegations per parent tab; `0` = unlimited. */
   maxActiveDelegationsPerParent: z.number().int().min(0).max(50).default(8),
   /** When delegation links a todo, brief must mention the todo title (normalized). */

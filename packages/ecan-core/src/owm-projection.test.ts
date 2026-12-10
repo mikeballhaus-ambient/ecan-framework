@@ -33,6 +33,49 @@ describe("OWM neural memory hints", () => {
     expect(block).toContain("11111111-1111-1111-1111-111111111111");
     expect(block).not.toContain("id=11111111…");
   });
+
+  it("renders digestSummary and host tool names", () => {
+    const block = buildNeuralMemoryHintsSection({
+      todoToolName: "manage_todos",
+      recallToolName: "memory_get",
+      ledgerPointers: [
+        {
+          ledgerEventId: "33333333-3333-3333-3333-333333333333",
+          turnIndex: 2,
+          toolName: "read_path",
+          ok: true,
+          digestSummary: "file secrets.txt preview=KEY=…",
+        },
+      ],
+    });
+    expect(block).toContain("manage_todos");
+    expect(block).toContain("memory_get");
+    expect(block).toContain("secrets.txt");
+    expect(block).toContain("read_path");
+  });
+
+  it("projects closed todos with ids while opens remain", () => {
+    const block = buildNeuralMemoryHintsSection({
+      todoToolName: "manage_todos",
+      todos: [
+        { id: "todo-list-tools", status: "done", title: "list tools — done when listed" },
+        {
+          id: "todo-submit-result",
+          status: "pending",
+          title: "submit_result — done when called",
+        },
+      ],
+    });
+    expect(block).toContain("1 open (0 in_progress, 1 pending), 1 closed");
+    expect(block).toContain("id=todo-submit-result");
+    expect(block).toContain("id=todo-list-tools");
+    expect(block).toMatch(/\[pending\].*todo-submit-result/);
+    expect(block).toMatch(/\[done\].*todo-list-tools/);
+    // Preserves host checklist order (not open-before-closed sort).
+    expect(block.indexOf("todo-list-tools")).toBeLessThan(
+      block.indexOf("todo-submit-result"),
+    );
+  });
 });
 
 describe("OWM episodic ground truth", () => {
@@ -162,14 +205,20 @@ describe("OWM projection efficiency", () => {
 });
 
 describe("shrinkOwmProjectionBlock", () => {
-  it("drops neural memory section first", () => {
+  it("never drops neural memory digests; shrinks turn lines instead", () => {
+    const digests = Array.from({ length: 20 }, (_, i) =>
+      `  - T${i} catalog_probe — DENY "t${i}" owmLedgerId=id-${i}`,
+    ).join("\n");
     const block =
       "[Earlier turns — use only the facts below; do not invent beyond this section.]\n" +
       "[Neural memory — authoritative host state]\n" +
-      "• todos\n".repeat(40) +
-      "\n• Turn 0 summary:\nshort";
-    const shrunk = shrinkOwmProjectionBlock(block, 120);
-    expect(shrunk).not.toContain("Neural memory");
-    expect(shrunk.length).toBeLessThanOrEqual(120);
+      `• Offloaded tool results (20):\n${digests}\n` +
+      "\n• Turn 0 summary:\n" +
+      "long ".repeat(80) +
+      "\n• Turn 1 summary:\nmore";
+    const shrunk = shrinkOwmProjectionBlock(block, 800);
+    expect(shrunk).toContain("Neural memory");
+    expect(shrunk).toContain('DENY "t0"');
+    expect(shrunk).toContain('DENY "t19"');
   });
 });

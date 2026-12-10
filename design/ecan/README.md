@@ -41,3 +41,6 @@ Big Brain **v2.0** in the product roadmap is unrelated — that is *product* pla
 | **OWM** | Offloaded Working Memory (P3) |
 | **CCP** | Competence Compiler Pattern |
 | **NCP** | Neural Capacity Parity (+ **NCP-E** energy) |
+## Host implementation notes
+
+- **[Host session todos vs OWM todos](../../packages/ecan-node/docs/host-session-todos.md)** — foreign checklist SoT, `syncOwmTodosFromForeignList`, when to call `mutateOwmTodos` directly, Neural projection (`todoToolName`).

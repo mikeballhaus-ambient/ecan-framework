@@ -12,11 +12,15 @@ import {
 } from "./owm-neural-memory-hints.js";
 import { reconcileMemoryBodyWithToolNames } from "./owm-episodic-ground-truth.js";
 
-export const OWM_PROJECTION_BLOCK_MAX_CHARS = 6000;
+/** Soft advisory only — Neural/todos are never dropped to fit. */
+export const OWM_PROJECTION_BLOCK_MAX_CHARS = Number.MAX_SAFE_INTEGER;
 export const OWM_PROJECTION_RECENT_TURNS = 18;
 export const OWM_PROJECTION_ROLLUP_MIN_TURNS = 6;
-/** Per-turn memory body cap (absolute) — OWM stays O(1) vs full transcript replay. */
-export const OWM_PROJECTION_TURN_BODY_MAX_CHARS = 520;
+/**
+ * @deprecated Per-turn episodic bodies are no longer head-clipped.
+ * Kept for export stability.
+ */
+export const OWM_PROJECTION_TURN_BODY_MAX_CHARS = Number.MAX_SAFE_INTEGER;
 
 export type EpisodicProjectionMode = "trusted" | "tentative" | "withheld";
 
@@ -66,15 +70,12 @@ export function rollupCheckpointSummaries(
       ? reconcileMemoryBodyWithToolNames(rawBody, cp.toolNamesUsed)
       : rawBody;
     if (body) {
-      parts.push(`T${cp.turnIndex}: ${body.slice(0, 220)}`);
+      parts.push(`T${cp.turnIndex}: ${body}`);
     } else {
-      parts.push(
-        `T${cp.turnIndex}: user="${cp.lastUserMessage.slice(0, 80)}"`,
-      );
+      parts.push(`T${cp.turnIndex}: user="${cp.lastUserMessage}"`);
     }
   }
-  const joined = parts.join(" | ");
-  return joined.length > 2400 ? `${joined.slice(0, 2399)}…` : joined;
+  return parts.join(" | ");
 }
 
 export type OwmProjectionBuildOptions = {
@@ -128,12 +129,13 @@ export function buildOwmProjectionBlock(
     return { block: only };
   }
 
-  const lines: string[] = [
-    `[Earlier turns — use only the facts below; do not invent beyond this section.]`,
-  ];
+  const lines: string[] = [];
   if (hintsSection) {
     lines.push(hintsSection);
   }
+  lines.push(
+    `[Earlier turns — use only the facts below; do not invent beyond this section.]`,
+  );
 
   const projectable = checkpoints.filter((cp) => {
     const body = chooseOwmMemoryBody(cp.episodicSnapshot, cp.assistantPublicText);
@@ -177,10 +179,6 @@ export function buildOwmProjectionBlock(
         cp.toolNamesUsed,
       );
     }
-    const perTurnCap = OWM_PROJECTION_TURN_BODY_MAX_CHARS;
-    if (memoryBody && memoryBody.length > perTurnCap) {
-      memoryBody = `${memoryBody.slice(0, Math.max(1, perTurnCap - 1))}…`;
-    }
     if (memoryBody) {
       const prov = cp.provenanceByField?.episodicSnapshot ?? cp.provenance;
       const line = formatEpisodicForProjection(
@@ -194,7 +192,7 @@ export function buildOwmProjectionBlock(
         lines.push(line);
       } else {
         lines.push(
-          `• Turn ${cp.turnIndex}: user="${cp.lastUserMessage.slice(0, 200)}"` +
+          `• Turn ${cp.turnIndex}: user="${cp.lastUserMessage}"` +
             (cp.toolNamesUsed.length
               ? ` tools=[${cp.toolNamesUsed.join(", ")}]`
               : ""),
@@ -202,7 +200,7 @@ export function buildOwmProjectionBlock(
       }
     } else {
       lines.push(
-        `• Turn ${cp.turnIndex}: user="${cp.lastUserMessage.slice(0, 200)}"` +
+        `• Turn ${cp.turnIndex}: user="${cp.lastUserMessage}"` +
           (cp.toolNamesUsed.length
             ? ` tools=[${cp.toolNamesUsed.join(", ")}]`
             : "") +

@@ -7,7 +7,7 @@ import type {
   OwmCommitSummary,
   OwmProvenance,
 } from "@ecan-framework/core";
-import { episodicProjectionMode } from "@ecan-framework/core";
+import { episodicProjectionMode, resolveOwmAgentScope } from "@ecan-framework/core";
 import { ecanDb } from "./sqlite.js";
 import { auditOwmPreCommit } from "./owm-commit-audit.js";
 import {
@@ -15,9 +15,36 @@ import {
   countOwmLedgerEventsForTurn,
   listOwmLedgerEventsForTurn,
 } from "./owm-ledger-store.js";
-import { countOwmTodos, listOpenTodoIds } from "./owm-todo-store.js";
+import { countOwmTodos, listOwmTodos, listOpenTodoIds } from "./owm-todo-store.js";
 
 let p3SchemaEnsured = false;
+let agentScopeColumnsEnsured = false;
+
+function ensureOwmAgentScopeColumns(): void {
+  if (agentScopeColumnsEnsured) return;
+  const db = ecanDb();
+  try {
+    db.exec(
+      `ALTER TABLE owm_checkpoints ADD COLUMN agent_scope TEXT NOT NULL DEFAULT 'companion'`,
+    );
+  } catch {
+    /* column exists */
+  }
+  try {
+    db.exec(
+      `ALTER TABLE owm_ledger_events ADD COLUMN agent_scope TEXT NOT NULL DEFAULT 'companion'`,
+    );
+  } catch {
+    /* column exists */
+  }
+  db.exec(`
+    CREATE INDEX IF NOT EXISTS idx_owm_cp_session_scope
+      ON owm_checkpoints (session_id, agent_scope, turn_index);
+    CREATE INDEX IF NOT EXISTS idx_owm_ledger_session_scope
+      ON owm_ledger_events (session_id, agent_scope, turn_index);
+  `);
+  agentScopeColumnsEnsured = true;
+}
 
 export function ensureOwmSchema(): void {
   const db = ecanDb();
@@ -25,6 +52,7 @@ export function ensureOwmSchema(): void {
     CREATE TABLE IF NOT EXISTS owm_checkpoints (
       id TEXT PRIMARY KEY,
       session_id TEXT NOT NULL,
+      agent_scope TEXT NOT NULL DEFAULT 'companion',
       turn_index INTEGER NOT NULL,
       checkpoint_json TEXT NOT NULL,
       created_at TEXT NOT NULL
@@ -57,6 +85,7 @@ export function ensureOwmP3Schema(): void {
     CREATE TABLE IF NOT EXISTS owm_ledger_events (
       id TEXT PRIMARY KEY,
       session_id TEXT NOT NULL,
+      agent_scope TEXT NOT NULL DEFAULT 'companion',
       turn_index INTEGER NOT NULL,
       event_type TEXT NOT NULL,
       payload_json TEXT NOT NULL,
@@ -65,16 +94,22 @@ export function ensureOwmP3Schema(): void {
     CREATE INDEX IF NOT EXISTS idx_owm_ledger_session ON owm_ledger_events (session_id, turn_index);
   `);
   p3SchemaEnsured = true;
+  ensureOwmAgentScopeColumns();
 }
 
-export function peekNextOwmTurnIndex(sessionId: string): number {
+export function peekNextOwmTurnIndex(
+  sessionId: string,
+  agentScope?: string,
+): number {
   ensureOwmSchema();
+  const scope = resolveOwmAgentScope(agentScope);
   const db = ecanDb();
   const row = db
     .prepare(
-      `SELECT COALESCE(MAX(turn_index), -1) AS max_idx FROM owm_checkpoints WHERE session_id = ?`,
+      `SELECT COALESCE(MAX(turn_index), -1) AS max_idx FROM owm_checkpoints
+       WHERE session_id = ? AND agent_scope = ?`,
     )
-    .get(sessionId) as { max_idx: number };
+    .get(sessionId, scope) as { max_idx: number };
   return row.max_idx + 1;
 }
 
@@ -98,6 +133,7 @@ export type OwmCommitResult = {
 
 export function commitOwmCheckpoint(input: {
   sessionId: string;
+  agentScope?: string;
   lastUserMessage: string;
   ragDatasetIds: string[];
   toolNamesUsed: string[];
@@ -111,10 +147,15 @@ export function commitOwmCheckpoint(input: {
   assistantPublicText?: string;
 }): OwmCommitResult {
   ensureOwmP3Schema();
-  const turnIndex = peekNextOwmTurnIndex(input.sessionId);
-  const openTodoIds = listOpenTodoIds(input.sessionId);
-  const completedTodoIds = listOwmTodosDoneIds(input.sessionId);
-  const turnLedger = listOwmLedgerEventsForTurn(input.sessionId, turnIndex);
+  const agentScope = resolveOwmAgentScope(input.agentScope);
+  const turnIndex = peekNextOwmTurnIndex(input.sessionId, agentScope);
+  const openTodoIds = listOpenTodoIds(input.sessionId, agentScope);
+  const completedTodoIds = listOwmTodosDoneIds(input.sessionId, agentScope);
+  const turnLedger = listOwmLedgerEventsForTurn(
+    input.sessionId,
+    turnIndex,
+    agentScope,
+  );
   const neuralMemoryPointers = turnLedger
     .filter((e) => e.eventType === "tool_execution")
     .map((e) => {
@@ -128,7 +169,7 @@ export function commitOwmCheckpoint(input: {
         return {
           ledgerEventId: e.id,
           toolName: p.toolName,
-          preview: (p.preview ?? "").slice(0, 400),
+          preview: p.preview ?? "",
           ok: p.ok !== false,
         };
       } catch {
@@ -141,8 +182,10 @@ export function commitOwmCheckpoint(input: {
   });
   const checkpoint: OwmCheckpoint = {
     sessionId: input.sessionId,
+    agentScope,
     turnIndex,
-    lastUserMessage: input.lastUserMessage.slice(0, 4000),
+    // Projection-fed fields: no evidence head-clip (DB safety only at multi-MB if added later).
+    lastUserMessage: input.lastUserMessage,
     ragDatasetIds: input.ragDatasetIds,
     toolNamesUsed: input.toolNamesUsed,
     planesActive: input.planesActive,
@@ -154,7 +197,7 @@ export function commitOwmCheckpoint(input: {
     episodicSnapshot: input.episodicSnapshot?.trim() || undefined,
     episodicInBand: input.episodicInBand,
     assistantPublicText: input.assistantPublicText?.trim()
-      ? input.assistantPublicText.trim().slice(0, 6000)
+      ? input.assistantPublicText.trim()
       : undefined,
     neuralMemoryPointers: neuralMemoryPointers.length
       ? neuralMemoryPointers
@@ -183,6 +226,7 @@ export function commitOwmCheckpoint(input: {
   if (!preCommit.ok) {
     appendOwmLedgerEvent({
       sessionId: input.sessionId,
+      agentScope,
       turnIndex,
       eventType: "commit_blocked",
       payload: { reason: preCommit.reason },
@@ -196,6 +240,7 @@ export function commitOwmCheckpoint(input: {
         ledgerEventsThisTurn: countOwmLedgerEventsForTurn(
           input.sessionId,
           turnIndex,
+          agentScope,
         ),
         openTodoIds: openTodoIds.length ? openTodoIds : undefined,
         episodicProjection,
@@ -205,11 +250,12 @@ export function commitOwmCheckpoint(input: {
 
   const db = ecanDb();
   db.prepare(
-    `INSERT INTO owm_checkpoints (id, session_id, turn_index, checkpoint_json, created_at)
-     VALUES (?, ?, ?, ?, ?)`,
+    `INSERT INTO owm_checkpoints (id, session_id, agent_scope, turn_index, checkpoint_json, created_at)
+     VALUES (?, ?, ?, ?, ?, ?)`,
   ).run(
     randomUUID(),
     input.sessionId,
+    agentScope,
     turnIndex,
     JSON.stringify(checkpoint),
     checkpoint.createdAt,
@@ -217,6 +263,7 @@ export function commitOwmCheckpoint(input: {
 
   appendOwmLedgerEvent({
     sessionId: input.sessionId,
+    agentScope,
     turnIndex,
     eventType: "checkpoint_commit",
     payload: {
@@ -229,6 +276,7 @@ export function commitOwmCheckpoint(input: {
   if (checkpoint.episodicSnapshot) {
     appendOwmLedgerEvent({
       sessionId: input.sessionId,
+      agentScope,
       turnIndex,
       eventType: "episodic_snapshot",
       payload: {
@@ -241,6 +289,7 @@ export function commitOwmCheckpoint(input: {
   const ledgerEventsThisTurn = countOwmLedgerEventsForTurn(
     input.sessionId,
     turnIndex,
+    agentScope,
   );
 
   return {
@@ -259,13 +308,11 @@ export function commitOwmCheckpoint(input: {
   };
 }
 
-function listOwmTodosDoneIds(sessionId: string): string[] {
-  const db = ecanDb();
-  ensureOwmP3Schema();
-  const rows = db
-    .prepare(
-      `SELECT id FROM owm_todos WHERE session_id = ? AND status = 'done' ORDER BY position`,
-    )
-    .all(sessionId) as { id: string }[];
-  return rows.map((r) => r.id);
+export function listOwmTodosDoneIds(
+  sessionId: string,
+  agentScope?: string,
+): string[] {
+  return listOwmTodos(sessionId, agentScope)
+    .filter((t) => t.status === "done")
+    .map((t) => t.id);
 }

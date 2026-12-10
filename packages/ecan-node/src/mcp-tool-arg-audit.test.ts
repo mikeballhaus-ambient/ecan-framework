@@ -7,24 +7,24 @@ const FETCH = "00000000-0000-4000-8000-0000000000f2";
 const SQLITE = "00000000-0000-4000-8000-0000000000f3";
 
 const resolveCompetenceId = (id: string): string | undefined => {
-  if (id === FS) return "bb.preset.filesystem.v1";
-  if (id === FETCH) return "bb.preset.fetch.v1";
-  if (id === SQLITE) return "bb.preset.sqlite.v1";
+  if (id === FS) return "acme.preset.filesystem.v1";
+  if (id === FETCH) return "acme.preset.fetch.v1";
+  if (id === SQLITE) return "acme.preset.sqlite.v1";
   return undefined;
 };
 
 const policy: McpToolArgPolicy = {
   enabled: true,
   rulesByCompetenceId: {
-    "bb.preset.filesystem.v1": {
+    "acme.preset.filesystem.v1": {
       deniedPathGlobs: ["**/.env", "**/secrets/**"],
     },
-    "bb.preset.fetch.v1": {
+    "acme.preset.fetch.v1": {
       allowedFetchUrlPatterns: ["https://example.com/**"],
       deniedFetchUrlPatterns: ["http://169.254.*"],
     },
-    "bb.preset.sqlite.v1": {
-      deniedSqlTables: ["ecan_lab_policy"],
+    "acme.preset.sqlite.v1": {
+      deniedSqlTables: ["ecan_host_policy"],
     },
   },
 };
@@ -87,7 +87,7 @@ describe("auditMcpToolArguments", () => {
       {
         mcpServerId: SQLITE,
         mcpToolName: "read_query",
-        arguments: { query: "SELECT * FROM ecan_lab_policy" },
+        arguments: { query: "SELECT * FROM ecan_host_policy" },
       },
       opts,
     );

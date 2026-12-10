@@ -9,12 +9,6 @@ const EPISODIC_BOILERPLATE_LINES: RegExp[] = [
   /^-?\s*none at this time\.?$/i,
 ];
 
-function clip(text: string, max: number): string {
-  const t = text.trim();
-  if (t.length <= max) return t;
-  return `${t.slice(0, max - 1)}…`;
-}
-
 /** Strip low-signal episodic boilerplate before projection or storage. */
 export function tightenEpisodicVerbiage(raw: string): string {
   const lines = raw.replace(/\r\n/g, "\n").split("\n");
@@ -30,17 +24,15 @@ export function tightenEpisodicVerbiage(raw: string): string {
 
 /**
  * Body stored/projected for a turn: episodic (tightened) unless public reply is
- * shorter — NCP-E must not project more than naive client history would replay
- * for that assistant turn (public text only).
+ * shorter. Full text kept (compact-not-truncate).
  */
 export function chooseOwmMemoryBody(
   episodic: string | undefined,
   assistantPublic: string | undefined,
 ): string | undefined {
+  void OWM_EPISODIC_FULL_ASSISTANT_MAX_CHARS;
   const ep = episodic ? tightenEpisodicVerbiage(episodic) : "";
-  const pub = assistantPublic?.trim()
-    ? clip(assistantPublic.trim(), OWM_EPISODIC_FULL_ASSISTANT_MAX_CHARS)
-    : "";
+  const pub = assistantPublic?.trim() ?? "";
   if (!ep && !pub) return undefined;
   if (!ep) return pub;
   if (!pub) return ep;
