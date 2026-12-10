@@ -4,7 +4,7 @@
     "upload_type": "publication",
     "publication_type": "other",
     "publication_date": "2026-12-02",
-    "description": "<p>ECAN is a software framework that treats the generative model as one lexical plane in a multi-plane stack. It defines SPINE (P0–P4), Offloaded Working Memory (OWM), the Competence Compiler Pattern (CCP), and Neural Capacity Parity (NCP/NCP-E) for quality and energy evaluation. Version <strong>1.2</strong> adds <strong>reference-implementation NCP-E results</strong> (token-proxy, not GPU joules) from the open reference stack, with workload bands tied to measured proxy runs, plus public links to <code>@ecan-framework/*</code> packages and the first-class open reference applications <strong>Big Brain</strong> and <strong>THE-LAB</strong>. CC BY 4.0.</p>",
+    "description": "<p>ECAN is a software framework that treats the generative model as one lexical plane in a multi-plane stack. It defines SPINE (P0–P4), Offloaded Working Memory (OWM), the Competence Compiler Pattern (CCP), and Neural Capacity Parity (NCP/NCP-E) for quality and energy evaluation. Version <strong>1.2</strong> adds <strong>reference-implementation NCP-E results</strong> (token-proxy, not GPU joules) from the open reference stack, with workload bands tied to measured proxy runs, plus public links to <code>@ecan-framework/*</code> packages and the first-class open reference applications <strong>Big Brain</strong>, <strong>THE-LAB</strong>, and <strong>_null-void_</strong> (official ECAN test harness). CC BY 4.0.</p>",
     "creators": [
       {
         "name": "Ballhaus, Michael",
@@ -24,7 +24,7 @@
     "license": "cc-by-4.0",
     "access_right": "open",
     "version": "1.2",
-    "notes": "ECAN is published as open-source framework packages (@ecan-framework/core, @ecan-framework/node) and as an architectural pattern: keep the LLM on the language plane, put task state in OWM, run each turn as compile → audit → execute → render → audit → commit, and enforce policy on P4 with deterministic rules, not just prompts. v1.2 reports reference-app NCP-E token-proxy results (gross vs variable-slice ε with quality floor). First-class open reference implementations: Big Brain (https://github.com/mikeballhaus-ambient/big-brain) and THE-LAB (https://github.com/mikeballhaus-ambient/THE-LAB). Framework repo: https://github.com/mikeballhaus-ambient/ecan-framework. Correspondence: mike@ambienttechnologygroup.com. Company site: https://ambienttechnologygroup.com/.",
+    "notes": "ECAN is published as open-source framework packages (@ecan-framework/core, @ecan-framework/node) and as an architectural pattern: keep the LLM on the language plane, put task state in OWM, run each turn as compile → audit → execute → render → audit → commit, and enforce policy on P4 with deterministic rules, not just prompts. v1.2 reports reference-host NCP-E token-proxy results (gross vs variable-slice ε with quality floor). Reference testing on open hosts has measured about +35% average prompt-token savings versus full-history baselines, with longer conversations reaching about +50% as OWM projection compounds. First-class open reference implementations: Big Brain (https://github.com/mikeballhaus-ambient/big-brain) — companion chat and RAG; THE-LAB (https://github.com/mikeballhaus-ambient/THE-LAB) — agentic platform; _null-void_ (https://github.com/mikeballhaus-ambient/_null-void_) — official ECAN reference test harness. Framework repo: https://github.com/mikeballhaus-ambient/ecan-framework. Company site: https://ambienttechnologygroup.com/. Correspondence: mike@ambienttechnologygroup.com.",
     "related_identifiers": [
       {
         "identifier": "https://github.com/mikeballhaus-ambient/big-brain",
@@ -58,6 +58,12 @@
       },
       {
         "identifier": "https://github.com/mikeballhaus-ambient/THE-LAB",
+        "relation": "isSupplementTo",
+        "resource_type": "software",
+        "scheme": "url"
+      },
+      {
+        "identifier": "https://github.com/mikeballhaus-ambient/_null-void_",
         "relation": "isSupplementTo",
         "resource_type": "software",
         "scheme": "url"

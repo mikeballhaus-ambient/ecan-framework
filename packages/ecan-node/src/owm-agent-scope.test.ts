@@ -1,7 +1,11 @@
 import Database from "better-sqlite3";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { configureEcanSqlite } from "./sqlite.js";
-import { commitOwmCheckpoint, peekNextOwmTurnIndex } from "./owm-store.js";
+import {
+  commitOwmCheckpoint,
+  ensureOwmP3Schema,
+  peekNextOwmTurnIndex,
+} from "./owm-store.js";
 import { listOwmCheckpoints } from "./owm-read.js";
 import { coerceAssurancePolicy } from "@ecan-framework/core";
 import { listOwmLedgerEvents } from "./owm-ledger-store.js";
@@ -19,6 +23,7 @@ const SESSION = "aaaaaaaa-bbbb-4ccc-dddd-eeeeeeeeeeee";
 
 describe("OWM agent scope partition", () => {
   beforeEach(() => {
+    ensureOwmP3Schema();
     mem.exec("DELETE FROM owm_checkpoints");
     mem.exec("DELETE FROM owm_ledger_events");
     mem.exec("DELETE FROM owm_todos");

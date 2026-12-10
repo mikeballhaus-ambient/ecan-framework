@@ -8,44 +8,14 @@ import {
 
 const mem = new Database(":memory:");
 
-vi.mock("./sqlite.js", () => ({
-  ecanDb: () => mem,
-}));
+vi.mock("./sqlite.js", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("./sqlite.js")>();
+  return { ...actual, ecanDb: () => mem };
+});
 
-vi.mock("./owm-store.js", () => ({
-  ensureOwmP3Schema: () => {
-    mem.exec(`
-      CREATE TABLE IF NOT EXISTS owm_todos (
-        id TEXT PRIMARY KEY,
-        session_id TEXT NOT NULL,
-        agent_scope TEXT NOT NULL DEFAULT 'companion',
-        turn_index_created INTEGER NOT NULL,
-        turn_index_updated INTEGER NOT NULL,
-        position INTEGER NOT NULL,
-        title TEXT NOT NULL,
-        status TEXT NOT NULL,
-        detail TEXT,
-        provenance TEXT NOT NULL,
-        created_at TEXT NOT NULL,
-        updated_at TEXT NOT NULL
-      );
-      CREATE TABLE IF NOT EXISTS owm_ledger_events (
-        id TEXT PRIMARY KEY,
-        session_id TEXT NOT NULL,
-        turn_index INTEGER NOT NULL,
-        event_type TEXT NOT NULL,
-        payload_json TEXT NOT NULL,
-        created_at TEXT NOT NULL
-      );
-      CREATE TABLE IF NOT EXISTS owm_checkpoints (
-        session_id TEXT NOT NULL,
-        turn_index INTEGER NOT NULL,
-        PRIMARY KEY (session_id, turn_index)
-      );
-    `);
-  },
-  peekNextOwmTurnIndex: () => 1,
-}));
+import { configureEcanSqlite } from "./sqlite.js";
+
+configureEcanSqlite(() => mem);
 
 import { appendOwmLedgerEvent, listOwmLedgerEvents } from "./owm-ledger-store.js";
 import { renderAndLedgerToolResult } from "./render-and-ledger-tool-result.js";
