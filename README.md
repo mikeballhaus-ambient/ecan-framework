@@ -15,7 +15,7 @@ ECAN is the method. First-class open reference implementations that consume thes
 | [`@ecan-framework/core`](packages/ecan-core/) | [npm](https://www.npmjs.com/package/@ecan-framework/core) | Pure types, OWM projection, digests, NCP helpers |
 | [`@ecan-framework/node`](packages/ecan-node/) | [npm](https://www.npmjs.com/package/@ecan-framework/node) | SQLite OWM stores, audits, catalog signing |
 
-**npm scope:** [`@ecan-framework`](https://www.npmjs.com/org/ecan-framework) · current release train **`0.2.5`** (see `packages/ecan-core/package.json`)  
+**npm scope:** [`@ecan-framework`](https://www.npmjs.com/org/ecan-framework) · current release train **`0.2.0`** (see `packages/ecan-core/package.json`)  
 **GitHub:** https://github.com/mikeballhaus-ambient/ecan-framework  
 
 ### Packaging
@@ -36,7 +36,7 @@ npm install @ecan-framework/core @ecan-framework/node
 
 ### Host apps
 
-- Bump `@ecan-framework/core` and `@ecan-framework/node` to the published semver (e.g. `^0.2.5`).
+- Bump `@ecan-framework/core` and `@ecan-framework/node` to the published semver (e.g. `^0.2.0`).
 - Persisted overrides: `EcanHostSettings`; effective config `hostSettingsEnabled`; merge source `"host"`.
 - Prefer full `assurancePolicy` documents over bare `assuranceProfile` strings.
 - OWM host contract: [`packages/ecan-core/docs/owm-projection.md`](packages/ecan-core/docs/owm-projection.md).

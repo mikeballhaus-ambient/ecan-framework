@@ -2,7 +2,9 @@
 
 ## Unreleased
 
-## 0.2.5
+## 0.2.0
+
+First **npm** release of the 0.2 train (registry was `0.1.0`). Subsections `0.2.1`–`0.2.3` and **AssurancePolicy** below were monorepo-only tags; all are included in this publish.
 
 ### Tool registry
 
@@ -63,7 +65,7 @@
 
 ### Consumers
 
-- Bump to `@ecan-framework/core@^0.2.5` (and matching `@ecan-framework/node`).
+- Bump to `@ecan-framework/core@^0.2.0` (and matching `@ecan-framework/node`).
 
 ## 0.2.3
 
@@ -85,8 +87,6 @@
 - Pointer payload **`recallTool`** is a string (host override); builders take optional `recallTool`.
 - Neural hints: optional **`digestSummary`** on ledger pointers; injectable **`todoToolName`** / **`recallToolName`**.
 - OWM todo mutate **`add[].agentScope`**; **`OwmTodo.agentScope`** optional on schema.
-
-## 0.2.0
 
 ### AssurancePolicy (composable)
 

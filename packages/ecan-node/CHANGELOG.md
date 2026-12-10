@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-## 0.2.5
+## 0.2.0
 
 ### Host toolkit
 
@@ -10,15 +10,7 @@
 - **`createToolPointerRing`** — in-memory write-through of digests; **unbounded by default** (omit `maxPerKey`) so digests survive the run.
 - **`purgeOwmSession`** — DELETE OWM rows for one session.
 
-Depends on `@ecan-framework/core@^0.2.5`.
-
-## 0.2.1
-
-- **`mutateOwmTodos`**: persist `add[].agentScope` into `agent_scope` (default `companion`).
-- **`listOwmTodos(sessionId, agentScope?)`**: optional filter by agent scope; rows expose `agentScope`.
-- Depends on `@ecan-framework/core@^0.2.1`.
-
-## 0.2.0
+Depends on `@ecan-framework/core@^0.2.0`.
 
 ### AssurancePolicy-aware audits
 
@@ -54,6 +46,12 @@ Hosts own the loop; packages supply audits/stores. Recommended order:
 - Passing a legacy `"high-assurance"` string still works; prefer resolved policy documents for custom spawn+strict combinations.
 - **Consumers:** after npm publish, bump downstream host apps to matching `0.2.0`; vendor-sync hosts refresh from the ECAN source tree after build.
 - Prefer **`auditSubAgentDelegation`** over calling brief-only audits when enforcing full SubAgentPolicy.
+
+## 0.2.1
+
+- **`mutateOwmTodos`**: persist `add[].agentScope` into `agent_scope` (default `companion`).
+- **`listOwmTodos(sessionId, agentScope?)`**: optional filter by agent scope; rows expose `agentScope`.
+- Depends on `@ecan-framework/core@^0.2.1` (monorepo tag; folded into npm `0.2.0`).
 
 ## 0.1.0
 

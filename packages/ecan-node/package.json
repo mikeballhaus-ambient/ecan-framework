@@ -1,6 +1,6 @@
 {
   "name": "@ecan-framework/node",
-  "version": "0.2.5",
+  "version": "0.2.0",
   "description": "ECAN Node adapters — SQLite OWM/stores, tool audits, catalog signing",
   "license": "Apache-2.0",
   "author": {
@@ -37,7 +37,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@ecan-framework/core": "^0.2.5",
+    "@ecan-framework/core": "^0.2.0",
     "better-sqlite3": "^13.2.0"
   },
   "devDependencies": {
