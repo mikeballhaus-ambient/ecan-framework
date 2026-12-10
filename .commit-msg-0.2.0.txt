@@ -1,0 +1,3 @@
+Add composable AssurancePolicy, ToolSurfaceAdapter, and runtime DI (0.2.0).
+
+Replace profile name if-ladders with policy fields so hosts can inherit high-assurance and override zeroSpawn without forking packages.
